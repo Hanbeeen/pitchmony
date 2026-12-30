@@ -1,0 +1,6 @@
+# 이 PC에만 두는 것: 예전 버전, 실험 자료, 시험 도구
+보관/
+*.zip
+node_modules/
+.DS_Store
+Thumbs.db
