@@ -85,7 +85,8 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
 /* 오른쪽 칸 */
 #side{grid-area:side;display:flex;flex-direction:column;gap:8px;min-height:0;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--track) transparent;margin-bottom:8px;border-radius:12px}
 #side .card{padding:10px 16px 12px;flex:none}#side .card>header{display:flex;align-items:center;justify-content:space-between;min-height:28px}
-#snd{flex:1 0 auto;display:flex;flex-direction:column;gap:8px}#snd #nrG{flex:1 0 auto;align-content:start}
+#snd{flex:1 0 auto;display:flex;flex-direction:column;gap:8px}#sndB{display:contents}
+.ft{flex:1;min-width:0;display:flex;align-items:center;gap:4px;min-height:32px;text-align:left;font-weight:700;cursor:default}.ft span{white-space:nowrap}.ft svg.i{display:none;width:16px;height:16px;color:var(--mut)}.ft output{display:none;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right;font-weight:500;font-size:13px;color:var(--mut)}#snd #nrG{flex:1 0 auto;align-content:start}
 .nn{display:flex;align-items:center;gap:14px;height:66px}
 #nName{font-size:60px;line-height:1;font-weight:700;letter-spacing:-.04em;white-space:nowrap}
 .nn div{display:grid;gap:2px;font-size:15px;min-width:0}#nSay{font-weight:700;text-wrap:balance}#nHz{color:var(--mut);font-size:14px}
@@ -267,33 +268,33 @@ dialog{scrollbar-width:thin;scrollbar-color:var(--track) transparent}
 #snd{max-height:none!important}
 .cal{grid-template-columns:auto minmax(0,1fr);gap:4px 20px}.cs{grid-column:1/-1;max-width:none}.cs button{height:32px}.cr{grid-row:2/4;width:120px;height:120px;margin:4px 0 0}.cr svg{width:112px;height:112px}
 }
-/* PC의 오른쪽 칸: 창 높이에 맞춰 줄 간격이 정해져서 스크롤이 생기지 않는다. --s는 835px보다 높은 만큼의 여유 */
+/* PC의 오른쪽 칸 */
 @media(min-width:901px) and (min-height:481px){
-:root{--s:clamp(0px,calc(100dvh - 835px),180px);--r:calc(26px + var(--s)*.03);--ft:calc(4px + var(--s)*.02)}
-#side .card{padding:calc(7px + var(--s)*.015) 16px calc(8px + var(--s)*.02)}#side .card>header{min-height:26px}
-.nn{height:calc(40px + var(--s)*.12)}#nName{font-size:calc(40px + var(--s)*.1)}.meter{margin:calc(6px + var(--s)*.01) 0}
-.rr{height:calc(28px + var(--s)*.03)}.zb{margin:calc(5px + var(--s)*.015) 0 calc(4px + var(--s)*.01)}.zl{line-height:18px}
-.why{margin-top:calc(4px + var(--s)*.02);padding-top:calc(4px + var(--s)*.02)}.why>*{min-height:calc(23px + var(--s)*.02)}
-.f1{min-height:calc(32px + var(--s)*.03)!important}.f1::before,.f1>i{top:calc(var(--ft) + 4px)}.f1 b{top:var(--ft)}.f1 u{top:calc(var(--ft) + 14px)}
-#snd :is(.sw,.sl,.lb){min-height:var(--r);height:var(--r)}#snd .fx{min-height:calc(var(--r) + 3px)}#snd :is(.sl,.fx) input{height:var(--r)}#snd .sg button{height:calc(var(--r) - 1px)}.eqb{height:calc(var(--r) - 2px)}#snd .note{line-height:17px}
-#side #snd .card{padding:calc(5px + var(--s)*.015) 16px calc(6px + var(--s)*.02)}#snd .grp{gap:calc(1px + var(--s)*.012)}#rvType{margin-bottom:calc(2px + var(--s)*.01)}#rvN{line-height:16px;margin-bottom:calc(3px + var(--s)*.02)}
-#nrNote{display:none}
 /* 스크롤 막대의 자리를 늘 비워 두어서, 막대가 생겨도 옆의 것이 움직이지 않는다 */
 #side,#panel,#song,#hist,dialog{scrollbar-width:auto;scrollbar-color:auto;scrollbar-gutter:stable}
 #side{margin-right:-8px;border-radius:0}body[data-panel=pick] #panel{padding-right:8px}body:not([data-panel=pick]) #panel,body:not([data-song="0"]) #song{scrollbar-gutter:auto}
 dialog{padding-right:16px}#hist{padding-right:16px}#dHist{scrollbar-gutter:auto;padding-right:24px}
 ::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-thumb{background:var(--track);border-radius:4px}::-webkit-scrollbar-track{background:transparent}
 }
-@media(min-width:901px) and (min-height:481px) and (max-height:1039px){#now .ends{display:none}}
-@media(min-width:901px) and (min-height:835px) and (max-height:929px){.fx small{display:none}}
-/* 연습에서는 비브라토 줄이 하나 더 있어서 카드 사이를 조금 좁힌다. 넘치면 스크롤이 생긴다 */
-@media(min-width:901px) and (min-height:835px) and (max-height:1090px){body[data-prac="1"] :is(#side,#snd){gap:5px}body[data-prac="1"] #side #now{padding-bottom:8px}body[data-prac="1"] #side #reg{padding-top:6px;padding-bottom:7px}body[data-prac="1"] #side #snd .card{padding-top:4px;padding-bottom:5px}}
-/* 낮은 창에서는 소리 설정을 아래의 버튼으로 연다 */
+/* 창이 높으면: 현재 음과 발성은 위에 고정하고, 소리 설정은 한 카드로 묶어서 그 아래에서만 스크롤한다 */
+@media(min-width:901px) and (min-height:835px){
+#side{overflow:hidden;scrollbar-gutter:auto}#side>.card{margin-right:8px}#snd{flex:1 1 0;min-height:0;overflow:auto;scrollbar-gutter:stable}
+#sndB{display:flex;flex-direction:column;flex:1 0 auto;background:var(--card);border-radius:12px;overflow:clip}#side #sndB>.card{padding:8px 16px 12px}#sndB>.card+.card{border-top:1px solid var(--line);border-radius:0}body[data-take="1"] #fxG{border-top:0}
+}
+/* 다 펼치면 넘치는 높이에서는 하나씩 펼친다. 이름을 누르면 열리고 닫힌다 */
+@media(min-width:901px) and (min-height:835px) and (max-height:1159px){
+body:not([data-take="1"]) .ft{cursor:pointer}body:not([data-take="1"]) .ft svg.i{display:block}body:not([data-take="1"]) .open .ft svg.i{rotate:180deg}body:not([data-take="1"]) .card:not(.open) .ft output{display:block}
+body:not([data-take="1"]) #side #sndB>.card{padding:3px 16px 10px}body:not([data-take="1"]) #side #sndB>.card:not(.open){padding:3px 16px}body:not([data-take="1"]) #sndB .lb{min-height:40px}body:not([data-take="1"]) #fxG{gap:0}body:not([data-take="1"]) #fxG #rvN{margin-bottom:2px}
+@media(hover:hover){body:not([data-take="1"]) .ft:hover svg.i{color:var(--ink)}}
+body:not([data-take="1"]) #sndB>.card:not(.open)>:not(.lb),body:not([data-take="1"]) #sndB>.card:not(.open) .lnk{display:none}
+}
+/* 낮은 창에서는 소리 설정을 아래의 버튼으로 연다. 현재 음과 발성을 가리지 않게 그 왼쪽에 띄운다 */
 @media(min-width:901px) and (min-height:481px) and (max-height:834px){
-:root{--s:clamp(40px,calc(100dvh - 500px),180px)}
 #openSound,#snd>header{display:flex!important}#bar .btn{min-width:0;flex:0 1 148px;padding:0 12px}
+/* 남는 자리만큼 현재 음과 발성을 크게 보여 준다 */
+:root{--x:clamp(0px,calc((100dvh - 600px)/130),2px)}.nn{height:calc(66px + var(--x)*14)}.rr{height:calc(36px + var(--x)*10)}#rName{font-size:calc(22px + var(--x)*4)}.why{row-gap:calc(var(--x)*10)}
 #side #reg{flex:1 0 auto;display:flex;flex-direction:column}#reg .why{flex:1;align-content:space-evenly}
-#side #snd{display:none;position:fixed;z-index:5;right:8px;bottom:8px;width:316px;padding:8px;border-radius:16px;background:var(--bg);box-shadow:0 0 0 1px var(--line),0 12px 40px var(--sh)}#snd>header{align-items:center;justify-content:space-between;padding:0 4px 0 12px}#snd h2{font-size:16px}#side #snd.open{display:flex}body:has(#snd.open) #shade{display:block}
+#side #snd{display:none;position:fixed;z-index:5;right:316px;bottom:8px;width:324px;max-height:calc(100dvh - 16px);overflow:auto;padding:8px;border-radius:16px;background:var(--bg);box-shadow:0 0 0 1px var(--line),0 12px 40px var(--sh)}#snd>header{align-items:center;justify-content:space-between;padding:0 4px 0 12px}#snd h2{font-size:16px}#side #snd.open{display:flex}body:has(#snd.open) #shade{display:block}#side #snd .card{padding:8px 16px 10px}#snd #fxG{gap:0}#fxG #rvN{margin-bottom:2px}
 }
 /* 낮은 창의 설정 창 */
 @media(min-width:901px) and (min-height:481px) and (max-height:820px){dialog{max-height:94dvh;padding-top:14px;padding-bottom:16px}#dSet{width:min(680px,94vw)}#dSet .f{min-height:clamp(38px,calc((100dvh - 420px)/7),52px)}#dSet .f .sg button,#dSet .f .btn.sm,#dSet .f select{height:30px}.keys{margin-top:8px;font-size:13px;gap:4px 14px}.cred{margin-top:10px;padding-top:8px;font-size:12px}}

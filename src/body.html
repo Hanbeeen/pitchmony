@@ -20,6 +20,7 @@
 <symbol id="i-grid" viewBox="0 0 24 24"><path d="M4 5h7v6H4zM14 5h6v6h-6zM4 14h7v5H4zM14 14h6v5h-6z"/></symbol>
 <symbol id="i-less" viewBox="0 0 24 24"><path d="M6 12h12"/></symbol>
 <symbol id="i-more" viewBox="0 0 24 24"><path d="M6 12h12M12 6v12"/></symbol>
+<symbol id="i-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
 <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
 <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
 <symbol id="i-rec" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7" fill="var(--dot)" stroke="none"/></symbol>
@@ -80,19 +81,21 @@
   </section>
   <section id="snd">
     <header class="mo"><h2 id="sndT">소리 설정</h2><button class="btn sm" id="sndPlay" hidden></button><button class="btn sm" id="closeSnd">닫기</button></header>
-    <div class="card grp nt"><button class="sw hd" id="mon" role="switch"><span>내 소리 듣기</span><i></i></button><p class="note" id="hearN"></p>
+    <div id="sndB">
+    <div class="card grp nt" id="monG"><div class="lb hd"><button class="ft" data-f="mon"><span>내 소리 듣기</span><svg class="i"><use href="#i-down"/></svg><output></output></button><button class="sw" id="mon" role="switch" aria-label="내 소리 듣기"><i></i></button></div><p class="note" id="hearN"></p>
       <label class="sl"><span>음량</span><input type="range" id="monVol" min="0" max="100"><output></output></label>
       <div class="sg" id="hear"><button data-v="fx">이펙트만</button><button data-v="all">목소리와 이펙트</button></div></div>
-    <div class="card grp" id="fxG"><div class="lb hd nt"><span>보컬 이펙트</span><button class="lnk" id="rvTest">효과 들어 보기</button></div><button class="sw hd tk" id="fxSw" role="switch"><span>녹음에 이펙트 넣기</span><i></i></button>
+    <div class="card grp" id="fxG"><div class="lb hd nt"><button class="ft" data-f="fx"><span>보컬 이펙트</span><svg class="i"><use href="#i-down"/></svg><output></output></button><button class="lnk" id="rvTest">효과 들어 보기</button></div><button class="sw hd tk" id="fxSw" role="switch"><span>녹음에 이펙트 넣기</span><i></i></button>
     <div class="fx" title="공간의 울림"><span>리버브<small>공간의 울림</small></span><input type="range" id="rvAmt" min="1" max="100" aria-label="리버브"><output></output><button class="sw" id="rvSw" role="switch" aria-label="리버브"><i></i></button></div>
     <div class="sg" id="rvType"><button data-v="room">방</button><button data-v="song">노래방</button><button data-v="plate">스튜디오</button><button data-v="hall">공연장</button></div><p id="rvN"></p>
     <div class="fx" title="메아리"><span>에코<small>메아리</small></span><input type="range" id="echo" min="1" max="100" aria-label="에코"><output></output><button class="sw" id="echoSw" role="switch" aria-label="에코"><i></i></button></div>
     <div class="fx" title="음색 조절"><span>EQ<small>음색 조절</small></span><button class="eqb" id="eqB"><span id="eqP"></span><i>조절</i></button><button class="sw" id="eqSw" role="switch" aria-label="EQ"><i></i></button></div>
     <div class="fx" title="음량 고르게"><span>컴프레서<small>음량 고르게</small></span><input type="range" id="comp" min="1" max="100" aria-label="컴프레서"><output></output><button class="sw" id="compSw" role="switch" aria-label="컴프레서"><i></i></button></div>
     </div>
-    <div class="card grp" id="nrG"><div class="lb hd"><span>노이즈 제거</span><button class="lnk nt" id="nrBtn" title="조용할 때 3초 동안 주변 소음을 측정합니다"></button><button class="sw nt" id="nrSw" role="switch" aria-label="노이즈 제거"><i></i></button></div>
+    <div class="card grp" id="nrG"><div class="lb hd"><button class="ft" data-f="nr"><span>노이즈 제거</span><svg class="i"><use href="#i-down"/></svg><output></output></button><button class="lnk nt" id="nrBtn" title="조용할 때 3초 동안 주변 소음을 측정합니다"></button><button class="sw nt" id="nrSw" role="switch" aria-label="노이즈 제거"><i></i></button></div>
       <label class="sl"><span>세기</span><input type="range" id="nrAmt" min="0" max="100"><output></output></label>
       <p class="note nt" id="nrNote"></p></div>
+    </div>
   </section>
 </aside>
 <footer id="bar">

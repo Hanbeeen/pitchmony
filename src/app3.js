@@ -207,7 +207,7 @@ function ui() {
   for (const id of ['monVol', 'rvAmt', 'echo', 'comp', 'nrAmt', 'sens']) { const e = $(id), v = fxVal(fo, id) ?? opt[id]; e.value = v; e.style.setProperty('--v', v + '%'); e.parentElement.querySelector('output').textContent = v + '%'; }
   $('monVol').parentElement.classList.toggle('off', !monOn);
   $('hear').classList.toggle('off', !monOn); document.querySelectorAll('#hear button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === opt.hear)); put($('hearN'), !monOn ? '이어폰으로 내 목소리와 이펙트를 듣습니다' : hearOnly() && !wetOf(opt) && !opt.echo ? '리버브와 에코가 꺼져 있어 소리가 나지 않습니다' : isBt() ? '블루투스 이어폰은 소리가 늦게 들립니다' : '블루투스나 휴대폰은 늦게 들릴 수 있습니다'); $('nrAmt').parentElement.classList.toggle('off', !(tk ? S.nr : nrOn()));
-  $('nrBtn').disabled = !!meas; if (!meas) put($('nrBtn'), noise ? '소음 다시 측정' : '소음 측정');
+  $('nrBtn').disabled = !!meas; if (!meas) put($('nrBtn'), noise ? '소음 다시 측정' : '소음 측정'); foldUI();
   $('nrNote').textContent = noise ? `마지막 측정: ${day(noise.d)} ${new Date(noise.d).toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit' })}` : '조용할 때 측정하세요';
   put($('micS'), stream ? '마이크 사용 중' : '마이크 켜기'); $('micT').querySelector('use').setAttribute('href', stream ? '#i-mic' : '#i-micoff'); $('micT').title = stream ? '누르면 끕니다' : '누르면 켭니다'; $('micB').textContent = stream ? '끄기' : '켜기'; $('pip').setAttribute('aria-pressed', !!pip);
   document.querySelectorAll('[data-opt] button').forEach(b => b.setAttribute('aria-pressed', String(opt[b.parentElement.dataset.opt]) === b.dataset.v));
@@ -217,6 +217,15 @@ document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => toMode(b
 function toMode(m) { if (m === 'train' && timed()) return; setMode(m === 'train' && opt.eTab ? 'ear' : m); }
 for (const k of 'ABC') $('b' + k).onclick = () => barDo(k);
 $('micT').onclick = $('micB').onclick = async () => { if (stream) micOff(); else await openMic(); };
+// PC에서 창이 그리 높지 않으면 소리 설정을 하나씩 펼친다. 접힌 줄에는 지금 값을 적는다. 모두 펼쳐 두는 곳에서 이름을 누르면 전처럼 켜고 끈다
+const foldQ = matchMedia('(min-width:901px) and (min-height:835px) and (max-height:1159px)'), folding = () => foldQ.matches && !takeFx();
+function foldUI() {
+  const f = folding(), on = [['리버브', opt.rvType !== 'off'], ['에코', opt.echo > 0], ['EQ', opt.eq], ['컴프레서', opt.comp > 0]].filter(q => q[1]).map(q => q[0]);
+  const say = { mon: monOn ? opt.monVol + '%' : '', fx: on.join(', ') || '모두 꺼짐', nr: nrOn() ? opt.nrAmt + '%' : '' };
+  document.querySelectorAll('#snd .ft').forEach(b => { const k = b.dataset.f, o = opt.snd === k; b.closest('.card').classList.toggle('open', o); f ? b.setAttribute('aria-expanded', o) : b.removeAttribute('aria-expanded'); put(b.querySelector('output'), say[k]); });
+}
+document.querySelectorAll('#snd .ft').forEach(b => b.onclick = () => { const k = b.dataset.f; if (folding()) { setOpt('snd', opt.snd === k ? '' : k); ui(); b.closest('.card').scrollIntoView({ block: 'nearest' }); } else if (k === 'mon') setMon(!monOn); });
+foldQ.addEventListener('change', () => ui());
 $('mon').onclick = () => setMon(!monOn); $('head').onclick = e => { if (e.target.id === 'warnB') headWarn()?.[1](); else if (e.target.closest('#takeX')) goBack(); else if (e.target.dataset.pas !== undefined) { const v = e.target.dataset.pas; setOpt('pas', v); ui(); draw(); if (!e.detail) $('head').querySelector(`[data-pas="${v}"]`)?.focus(); } };
 $('hear').onclick = e => { const v = e.target.closest('button')?.dataset.v; if (v) { setOpt('hear', v); setFx(); ui(); } };
 $('tgt').onclick = () => { target = null; ui(); draw(); };
