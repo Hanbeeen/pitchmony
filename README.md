@@ -1,103 +1,168 @@
-<p align="center">
+<div align="center">
+
+<a href="https://pitchmony.pages.dev">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="logo/pitchmony-dark.svg">
-    <img src="logo/pitchmony-light.svg" alt="Pitchmony" width="420">
+    <img src="logo/pitchmony-light.svg" alt="Pitchmony" width="380">
   </picture>
-</p>
+</a>
 
-# 피치모니 (Pitchmony)
+<h3>노래하면서 음정과 발성을 바로 확인하는 보컬 연습 웹앱</h3>
 
-노래하면 내 음정과 주파수, 흉성·믹스·두성을 바로 보여 주는 보컬 연습 웹앱입니다. PC와 휴대폰 브라우저에서 설치 없이 쓸 수 있습니다.
+[앱 열기](https://pitchmony.pages.dev) · [사용 설명서](docs/GUIDE.md) · [개발하기](#개발하기) · [문제 신고](https://github.com/Hanbeeen/pitchmony/issues)
 
-**https://pitchmony.pages.dev**
+<br>
 
-![피치모니 화면](logo/screen.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/free-dark.webp">
+  <img src="docs/images/free-light.webp" alt="자유롭게 부르기 화면: 음정 그래프, 주파수, 흉성과 두성의 비율" width="100%">
+</picture>
 
-## 기능
+</div>
 
-- **자유롭게 부르기**: 음정 그래프, 주파수, 흉성과 두성의 비율, 모음, 포먼트(F1, F2), 성대 접촉, 링
-- **연습**: 목 풀기, 호흡, 음정, 믹스, 비브라토, 듣고 따라하기. 그래프에 남자, 여자 파사지오 구간 표시
-- **노래 부르기**: 유튜브 노래방 영상이나 내 음악 파일을 틀고 부르기. 내 파일은 키를 바꾸고, 반주와 함께 저장할 수 있습니다.
-- **녹음**: 원래 소리로 저장하고, 리버브·에코·EQ·컴프레서는 나중에 입혀서 듣거나 파일로 저장
-- **내 소리 듣기**, 노이즈 제거, 내 목소리에 맞추기, 다크·라이트 화면
+<br>
 
-목소리는 기기 안에서만 처리하고 어디로도 보내지 않습니다. "노래 부르기"에서 유튜브를 쓸 때만 유튜브에 연결합니다.
+피치모니(Pitchmony)는 마이크로 들어온 목소리를 분석해서 음정, 주파수, 흉성과 두성의 비율을 실시간으로 보여 줍니다.
 
-## 사용법
+- **설치와 가입이 없습니다.** PC와 휴대폰의 브라우저에서 주소만 열면 됩니다.
+- **목소리가 기기 밖으로 나가지 않습니다.** 분석과 녹음은 모두 브라우저 안에서 처리합니다.
+- **인터넷이 끊겨도 열립니다.** 한 번 연 뒤에는 유튜브를 뺀 모든 기능을 그대로 쓸 수 있습니다.
 
-### 처음 열 때
+## 주요 기능
 
-- [pitchmony.pages.dev](https://pitchmony.pages.dev)를 엽니다. 내려받거나 설치할 것은 없습니다.
-- 마이크를 허용합니다. "이번에만 허용"을 고르면 다음에 또 묻습니다.
-- 카카오톡 같은 메신저 안에서는 마이크가 안 될 수 있습니다. 메뉴에서 "다른 브라우저로 열기"를 누르세요.
-- 휴대폰은 브라우저 메뉴에서 "홈 화면에 추가"를 누르면 앱처럼 열리고, 인터넷이 없어도 됩니다.
+### 실시간 분석
 
-### 발성 보기
+| 항목 | 보여 주는 것 |
+|:--|:--|
+| 음정 | 지금 내는 음, 목표 음과의 차이, 시간에 따른 음정 그래프 |
+| 발성 | 흉성, 믹스, 두성의 판정과 비율 |
+| 주파수 | 배음(H1~H4)과 포먼트(F1, F2)의 위치 |
+| 소리의 특징 | 모음, 성대 접촉, 링, 비브라토의 속도 |
 
-- "발성" 칸의 막대는 흉성과 두성의 비율입니다. 반반에 가까우면 믹스입니다. 휴대폰은 "자세히"를 누르면 전부 보입니다.
-- 음정 선의 색도 같은 비율입니다. 흉성은 산호색, 두성은 파란색, 둘이 고르게 섞인 믹스는 금색입니다.
-- "내 목소리에 맞추기"를 하면 내 모음과 가성을 기준으로 판정합니다. 마이크마다 따로 기억합니다.
-- "내 기록"의 "음역"에서 어느 음이 믹스로 잘 나오는지 볼 수 있습니다.
+### 연습
+
+목 풀기, 호흡, 음정, 믹스, 비브라토, 듣고 따라하기로 나뉜 연습을 피아노 소리에 맞춰 부르고 음마다 결과를 확인합니다. 남자와 여자의 파사지오 구간을 그래프에 겹쳐 볼 수 있습니다.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/practice-dark.webp">
+  <img src="docs/images/practice-light.webp" alt="연습 화면: 불러야 할 음과 부른 음, 파사지오 구간, 음마다의 음정 차이" width="100%">
+</picture>
 
 ### 노래 부르기
 
-- 유튜브 링크를 넣으면 영상이 나오고, 부르는 동안 내 음정이 함께 보입니다. 이어폰을 써야 반주가 마이크로 들어가지 않습니다.
-- 다른 노래를 고르려면 왼쪽 위의 "뒤로"를 누릅니다.
-- TJ노래방처럼 유튜브에서만 재생되는 영상은 유튜브 창에서 따로 틀고 부릅니다. 휴대폰에서는 유튜브로 넘어가면 녹음이 멈추니 다른 기기에서 트세요.
-- "내 파일 열기"로 연 음악이나 영상은 키를 7반음까지 올리고 내릴 수 있습니다. 파일은 기기 안에만 저장됩니다.
-- 유튜브 영상은 키를 바꿀 수 없습니다. "키 조절"에서 남자 키, 여자 키로 올라온 영상을 찾을 수 있습니다.
-- 녹음을 끝내면 바로 다시 들을 수 있게 열립니다. 녹음에는 목소리만 저장되고, 들을 때 반주가 같은 자리에서 함께 나옵니다. 반주와 목소리는 자동으로 맞춰집니다.
-- "다시 부르기"를 누르면 같은 노래를 다시 부를 수 있습니다. 앞의 녹음은 "내 기록"에 남습니다.
-- 내 파일로 부른 녹음은 "저장"에서 "반주와 함께"를 고르면 바꾼 키 그대로 반주와 목소리를 합친 파일이 됩니다. 유튜브 반주는 넣을 수 없습니다.
-- 그래도 어긋나면 "싱크" 막대로 직접 맞추거나 "자동 맞춤"을 눌러 측정합니다. 블루투스 이어폰은 한 번 측정해 두는 것이 좋습니다.
+유튜브 노래방 영상이나 내 음악 파일을 틀고 부릅니다. 내 파일은 키를 바꿀 수 있고, 녹음한 목소리를 반주와 합쳐 저장할 수 있습니다.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/song-dark.webp">
+  <img src="docs/images/song-light.webp" alt="노래 부르기 화면: 반주, 키 조절, 부르는 동안의 음정 그래프" width="100%">
+</picture>
 
 ### 녹음과 이펙트
 
-- 녹음, 노래 목록, 점수를 지우면 8초 동안 "되돌리기"가 나옵니다.
-- 녹음은 언제나 원래 소리로 저장됩니다. 녹음을 열고 리버브, 에코, EQ, 컴프레서를 바꾸면 그 녹음에만 적용됩니다.
-- 이펙트마다 스위치로 켜고 끕니다. 껐다가 다시 켜면 전에 맞춘 값으로 돌아옵니다.
-- 이펙트를 넣은 파일과 넣지 않은 파일을 모두 저장할 수 있습니다.
-- 리버브는 공간의 울림, 에코는 메아리입니다. 리버브는 방(짧고 또렷하게), 노래방(가까운 벽에서 울리듯), 스튜디오(음원처럼 매끈하게), 공연장(길고 웅장하게) 가운데 고르고, "효과 들어 보기"를 누르면 피아노 세 음으로 들어 볼 수 있습니다.
-- EQ의 "조절"을 누르면 저음부터 고음까지 네 곳을 곡선이나 막대로 바꿀 수 있습니다. 점을 두 번 누르면 그 점만 처음으로 돌아갑니다.
-- 컴프레서는 큰 소리는 줄이고 작은 소리는 키워서 음량을 고르게 만듭니다.
+녹음은 원래 소리로 저장합니다. 리버브, 에코, EQ, 컴프레서는 다시 들을 때 입히므로 언제든 바꾸거나 끌 수 있습니다.
 
-### 내 소리 듣기
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/recording-dark.webp">
+  <img src="docs/images/recording-light.webp" alt="녹음 다시 듣기 화면: 음정 그래프, 발성 비율, 보컬 이펙트" width="100%">
+</picture>
 
-- "이펙트만"은 이어폰에 리버브와 에코만 내보냅니다. 내 목소리는 귀로 바로 들리니 두 번 겹치지 않습니다. EQ와 컴프레서까지 적용된 목소리를 들으려면 "목소리와 이펙트"를 고릅니다.
-- 브라우저를 거친 소리는 유선 이어폰에서도 약 0.06초, 블루투스 이어폰에서는 약 0.2~0.3초 늦게 들립니다. 스피커로 들으면 삐 소리가 납니다.
-- 오디오 인터페이스에 바로 듣기(다이렉트 모니터)가 있으면 그것을 켜고 "이펙트만"으로 두세요. 내 목소리가 지연 없이 들립니다.
-- 블루투스 이어폰의 마이크는 통화 품질이라 판정이 덜 정확합니다. 설정의 "마이크"에서 휴대폰이나 PC의 마이크를 고르세요.
-- 노이즈 제거는 조용히 있을 때 "소음 측정"을 한 번 누르면 켜집니다.
+### 휴대폰
 
-### 표시 바꾸기
+휴대폰에서는 세로 화면에 맞게 배치가 바뀝니다. 홈 화면에 추가하면 앱처럼 열립니다.
 
-- 열린 창은 "닫기"를 누르거나 창 바깥을 눌러 닫습니다. 휴대폰에서는 아래로 쓸어내려도 닫힙니다.
-- 휴대폰이나 브라우저의 뒤로 가기를 누르면 앱을 나가지 않고 한 화면 앞으로 갑니다.
-- 설정의 "음 이름"에서 CDE, 도레미, 옥타브(A4가 2옥 라) 중에서 고릅니다.
-- 설정의 "화면"에서 다크, 라이트, 기기 설정 중에서 고릅니다.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/mobile-dark.webp">
+  <img src="docs/images/mobile-light.webp" alt="휴대폰 화면: 자유롭게 부르기, 연습, 노래 부르기, 녹음 다시 듣기" width="100%">
+</picture>
 
-## 고치고 빌드하기
+## 시작하기
 
-프레임워크와 외부 라이브러리 없이 만들었습니다. `src`의 파일을 고친 뒤 Node.js로 합치면 `app/index.html`이 만들어집니다.
+1. [pitchmony.pages.dev](https://pitchmony.pages.dev)를 엽니다.
+2. 마이크를 허용합니다.
+3. 노래합니다. 음정과 발성이 바로 화면에 나옵니다.
 
-```
+> [!TIP]
+> 반주를 틀 때는 이어폰을 쓰세요. 스피커로 들으면 반주가 마이크로 들어가 함께 분석됩니다.
+
+> [!NOTE]
+> 카카오톡 같은 메신저 안에서 열면 마이크가 안 될 수 있습니다. 메뉴에서 "다른 브라우저로 열기"를 누르세요.
+
+화면 보는 법, 녹음과 이펙트, 단축키는 [사용 설명서](docs/GUIDE.md)에 있습니다.
+
+## 개인정보
+
+- 목소리와 녹음, 내 음악 파일은 브라우저 안에만 저장하고 서버로 보내지 않습니다.
+- "노래 부르기"에서 유튜브를 쓸 때만 유튜브에 연결합니다. 이때는 [YouTube 서비스 약관](https://www.youtube.com/t/terms)과 [Google 개인정보처리방침](https://policies.google.com/privacy)을 따릅니다.
+- 브라우저의 사이트 데이터를 지우면 녹음과 기록도 함께 지워집니다. 남겨 둘 녹음은 파일로 저장하세요.
+
+## 개발하기
+
+프레임워크와 외부 라이브러리 없이 HTML, CSS, JavaScript로 만들었습니다. [Node.js](https://nodejs.org)만 있으면 되고 `npm install`은 필요 없습니다.
+
+```bash
+git clone https://github.com/Hanbeeen/pitchmony.git
+cd pitchmony
+
+# src의 파일을 app/index.html 하나로 합칩니다
 node src/build.js app/index.html
+
+# http://localhost:8000 에서 확인합니다
+python -m http.server 8000 -d app
 ```
 
-올리기 전에 PC에서 미리 보려면 Windows는 `피치모니 실행.cmd`를 더블클릭하고, 그 밖의 환경은 `python -m http.server 8000 -d app`을 실행한 뒤 `http://localhost:8000`을 엽니다. 브라우저는 `https`나 `localhost` 주소에서만 마이크를 허용하기 때문에 `index.html`을 바로 열면 안 됩니다.
+Windows에서는 `피치모니 실행.cmd`를 더블클릭해도 됩니다.
 
-`app` 폴더를 통째로 정적 호스팅에 올리면 됩니다. `index.html`만 올리면 피아노 소리와 글꼴이 빠집니다.
+> [!IMPORTANT]
+> 브라우저는 `https`와 `localhost`에서만 마이크를 허용합니다. `index.html`을 파일로 바로 열면 동작하지 않습니다.
 
-| 폴더 | 내용 |
-|---|---|
-| `app` | 배포하는 파일 전부(빌드한 `index.html`, 글꼴, 피아노 소리, 아이콘) |
-| `src` | 소스. `core` 계산, `pitch` 음정 인식, `formant` 포먼트, `register`·`net` 발성과 모음 판정, `tap`·`vox` 오디오 처리, `dn` 노이즈 제거, `mix` 반주와 합치기, `app1`~`app3` 화면, `train` 연습, `song`·`mr` 노래, `eq` EQ 창, `sheet` 창 닫기 |
-| `logo` | 로고와 만드는 스크립트 |
+배포할 때는 `app` 폴더를 통째로 정적 호스팅에 올립니다.
 
-## 사용한 자료
+### 폴더 구조
 
-- **피아노 소리**: [Salamander Grand Piano](https://github.com/sfzinstruments/SalamanderGrandPiano), Alexander Holm, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). 일부 음만 골라 mp3로 바꿨습니다.
-- **글꼴**: [Pretendard](https://github.com/orioncactus/pretendard), [SIL OFL 1.1](app/font/LICENSE.txt)
-- **발성·모음 판정**: [GTSinger](https://huggingface.co/datasets/AaronZ345/GTSinger)(CC BY-NC-SA 4.0)와 [CCMusic Chest-Falsetto](https://huggingface.co/datasets/ccmusic-database/chest_falsetto)(CC BY-NC-ND 4.0) 녹음으로 학습했습니다. 녹음 파일은 들어 있지 않습니다. 한국어 모음은 논문에 실린 한국인 포먼트 측정값(한국음향학회지 23권 6호 2004, 말소리와 음성과학 9권 2호 2017)으로 만든 소리도 함께 썼습니다.
+```
+pitchmony
+├─ app     배포하는 파일. index.html은 빌드 결과이므로 직접 고치지 않습니다
+├─ docs    사용 설명서와 화면 그림
+├─ logo    로고와 로고를 만드는 스크립트
+└─ src     소스
+```
 
-판정에 쓰는 숫자(`src/net.js`, `src/register.js`)는 [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ko)을 따르며 **비영리로만** 쓸 수 있습니다. 앱을 팔거나 광고를 붙이려면 이 부분을 다른 자료로 다시 만들어야 합니다.
+<details>
+<summary><b>src의 파일 보기</b></summary>
+
+<br>
+
+| 구분 | 파일 | 내용 |
+|:--|:--|:--|
+| 분석 | `pitch.js` | 음높이 인식 |
+| | `formant.js` | 포먼트 계산 |
+| | `register.js`, `net.js` | 발성과 모음 판정, 학습한 값 |
+| | `vibrato.js` | 비브라토의 속도와 폭 |
+| 소리 | `tap.js` | 마이크 입력과 녹음 |
+| | `vox.js`, `reverb.js`, `glue.js` | 보컬 이펙트와 소리의 연결 |
+| | `dn.js` | 노이즈 제거 |
+| | `mr.js`, `mix.js` | 내 파일 재생과 키 조절, 반주와 합쳐 저장 |
+| 화면 | `core.js` | 연습 목록과 공통 계산 |
+| | `app1.js`, `app2.js`, `app3.js` | 상태와 저장, 그래프와 녹음, 기록과 설정 |
+| | `train.js`, `song.js` | 연습, 노래 부르기 |
+| | `eq.js`, `sheet.js` | EQ 창, 창을 여닫는 동작 |
+| | `body.html`, `style.css`, `train.css` | 화면의 뼈대와 모양 |
+| 빌드 | `build.js` | 파일을 하나로 합치기 |
+
+</details>
+
+문제나 제안은 [Issues](https://github.com/Hanbeeen/pitchmony/issues)에 남겨 주세요.
+
+## 라이선스와 사용한 자료
+
+| 자료 | 쓰인 곳 | 라이선스 |
+|:--|:--|:--|
+| [Salamander Grand Piano](https://github.com/sfzinstruments/SalamanderGrandPiano) (Alexander Holm) | 피아노 소리. 일부 음만 골라 mp3로 바꿨습니다 | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
+| [Pretendard](https://github.com/orioncactus/pretendard) | 글꼴 | [SIL OFL 1.1](app/font/LICENSE.txt) |
+| [GTSinger](https://huggingface.co/datasets/AaronZ345/GTSinger) | 발성·모음 판정의 학습 | [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ko) |
+| [CCMusic Chest-Falsetto](https://huggingface.co/datasets/ccmusic-database/chest_falsetto) | 발성 판정의 학습 | [CC BY-NC-ND 4.0](https://creativecommons.org/licenses/by-nc-nd/4.0/deed.ko) |
+
+한국어 모음은 논문에 실린 한국인 포먼트 측정값(한국음향학회지 23권 6호 2004, 말소리와 음성과학 9권 2호 2017)으로 만든 소리도 함께 학습했습니다. 학습에 쓴 녹음 파일은 이 저장소에 들어 있지 않습니다.
+
+> [!WARNING]
+> 발성과 모음을 판정하는 값(`src/net.js`, `src/register.js`)은 [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ko)을 따르며 **비영리로만** 쓸 수 있습니다. 빌드한 `app/index.html`에도 이 값이 들어 있습니다.

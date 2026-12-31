@@ -5,3 +5,4 @@
 *.woff2 binary
 *.png binary
 app/index.html linguist-generated=true
+*.webp binary
