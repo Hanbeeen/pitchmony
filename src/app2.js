@@ -239,21 +239,22 @@ function mrSegs(s) { // 녹음의 어느 때에 반주의 어디가 들렸는지
   const q = s.song, k = 2 ** ((q.k || 0) / 12), w = r => wob(r / k) * k, y = syncOf(), G = q.seg, o = [];
   G.forEach((g, i) => { const p = G[i - 1], n = G[i + 1], t0 = p ? g[0] - p[1] < .8 ? (g[0] + p[1]) / 2 + y : g[0] + y - .15 : g[0] < .7 ? 0 : g[0] + y - .3, t1 = n ? n[0] - g[1] < .8 ? (n[0] + g[1]) / 2 + y : g[1] + y + .15 : s.len + 9, v = g[2] + (t0 - y) * g[3] - w(g[3]); o.push(v < 0 ? [t0 - v / g[3], t1, 0, g[3]] : [t0, t1, v, g[3]]); }); return o;
 }
-async function withMr(s, f, voice, vc, tell) { // 반주는 키만큼 높거나 낮게 읽히는 속도로 풀고, 길이는 mix.js가 되돌린다
-  const sr = s.sr, segs = mrSegs(s), rate = Math.round(sr / 2 ** ((s.song.k || 0) / 12)), n = Math.ceil((s.len - s.first + 3.3) * sr), gm = (opt.mrVol / 100) ** 1.5, gv = playVolOf(opt.playVol), end = s.len - s.first;
+async function withMr(s, segs, f, voice, vc, tell) { // 반주는 키만큼 높거나 낮게 읽히는 속도로 풀고, 길이는 mix.js가 되돌린다
+  const sr = s.sr, rate = Math.round(sr / 2 ** ((s.song.k || 0) / 12)), n = Math.ceil((s.len - s.first + 3.3) * sr), gm = (opt.mrVol / 100) ** 1.5, gv = playVolOf(opt.playVol), end = s.len - s.first;
   const b = await new OfflineAudioContext(2, 1, rate).decodeAudioData(await f.arrayBuffer()), mr = Array.from({ length: Math.min(2, b.numberOfChannels) }, (_, i) => b.getChannelData(i));
   return apart({ voice, vc, mr, rate, sr, segs, n, gm, gv, end }, tell);
 }
-async function saveFile(dry, mr) { // 이펙트를 켜 두었으면 들리는 그대로 저장한다. 원래 소리로도 바로 다시 저장할 수 있다
-  const s = S, sr = s.sr; let blob; $('save').disabled = true; toast('파일을 만드는 중입니다.', 60000);
+async function saveFile(dry, mr, s = S) { // 이펙트를 켜 두었으면 들리는 그대로 저장한다. 원래 소리로도 바로 다시 저장할 수 있다
+  const sr = s.sr, o = dry ? NOFX : fxNow(), segs = mr && mrSegs(s); let blob; $('save').disabled = true; // 만드는 동안 다른 화면으로 가도 처음 값 그대로 만든다
+  toast('파일을 만드는 중입니다.', 60000);
   try {
     const pcm = await soundOf(s); toast('파일을 만드는 중입니다.', 60000);
-    const o = fxNow(), wet = !dry && fxAny(o), up = gainOf(pcm);
-    const say = k => toast(`파일을 만드는 중입니다. ${Math.round(k)}%`, 60000); let v = wet ? await wetPcm(pcm, sr, o, up, k => say(mr ? k / 2 : k)) : pcmUp(pcm, up.g); if (mr) v = await withMr(s, mr, v, wet ? 2 : 1, p => say(50 + p * 50));
+    const wet = !dry && fxAny(o), up = gainOf(pcm);
+    const say = k => toast(`파일을 만드는 중입니다. ${Math.round(k)}%`, 60000); let v = wet ? await wetPcm(pcm, sr, o, up, k => say(mr ? k / 2 : k)) : pcmUp(pcm, up.g); if (mr) v = await withMr(s, segs, mr, v, wet ? 2 : 1, p => say(50 + p * 50));
     blob = wavBlob(v, sr, wet || mr ? 2 : 1);
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = ((s.meta?.name || '녹음') + (mr ? ' (반주 포함)' : dry ? ' (원본)' : '')).replace(/[\\/:*?"<>|]/g, '-') + '.wav'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 20000);
     const yt = s.song && !isFile(s.song.id) ? ' 유튜브 반주는 들어가지 않습니다.' : '';
-    mr ? toast('반주와 함께 저장했습니다.', 3000) : wet ? toast('이펙트를 넣어 저장했습니다.' + yt, 9000, ['이펙트 없이도 저장', () => saveFile(true)]) : toast('파일로 저장했습니다.' + yt, 3000);
+    mr ? toast('반주와 함께 저장했습니다.', 3000) : wet ? toast('이펙트를 넣어 저장했습니다.' + yt, 9000, ['이펙트 없이도 저장', () => saveFile(true, null, s)]) : toast('파일로 저장했습니다.' + yt, 3000);
   } catch { toast('저장하지 못했습니다. 녹음이 길면 나눠서 저장해 보세요.'); }
   $('save').disabled = false;
 }
