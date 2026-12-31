@@ -55,15 +55,16 @@ function vmapUI() { // 음마다 흉성·믹스·두성을 얼마나 썼는지. 
 $('hTab').onclick = e => { const v = e.target.closest('button')?.dataset.v; if (v && v !== tab) { tab = v; histUI(); move($('hist'), [{ opacity: 0 }, {}]); } };
 $('hist').onclick = async e => {
   const a = e.target.closest('button')?.dataset.a, id = +e.target.closest('.take')?.dataset.id; if (!a && (!id || e.target.matches('input'))) return; // 줄의 빈 곳을 눌러도 열린다
-  if (!a || a === 'open') { histTop = $('hist').scrollTop; $('dHist').close(); await loadTake(id); if (S?.saved && S.meta.id === id) S.list = true; return; }
-  if (a === 'del') {
-    const m = takes.find(t => t.id === id), d = await DB.get(id).catch(() => null); if (!await DB.del(id).then(() => true, () => false)) return toast('삭제하지 못했습니다. 다시 눌러 주세요.');
-    if (S?.meta?.id === id && S.saved) closeTake(); await listTakes(); return undo('녹음을 삭제했습니다.', () => DB.put(m, d).then(listTakes));
-  }
+  if (!a || a === 'open') { histTop = $('hist').scrollTop; $('dHist').close(); return loadTake(id, true); }
+  if (a === 'del') return takeDel(id);
   if (a === 'range') { const r = range, v = vmap, set = (r, v) => { range = r; store.set('range', r); vmap = v; store.set('vmap2', v); if (sess.free) sess.free.sum = null; }; set(null, {}); undo('음역을 지웠습니다. 노래하면 다시 측정합니다.', () => set(r, v)); }
   if (a === 'wipe') { const h = hist, set = h => { hist = h; store.set('hist', h); }; set([]); undo('점수를 모두 지웠습니다.', () => set(h)); }
   histUI(); ui();
 };
+async function takeDel(id, here) { // here: 듣는 화면에서 지웠다. 되돌리면 그 녹음을 다시 연다
+  const m = takes.find(t => t.id === id), d = await DB.get(id).catch(() => null); if (!await DB.del(id).then(() => true, () => false)) return toast('삭제하지 못했습니다. 다시 눌러 주세요.');
+  const l = S?.list; if (S?.meta?.id === id && S.saved) here ? goBack() : closeTake(); await listTakes(); undo('녹음을 삭제했습니다.', async () => { await DB.put(m, d); await listTakes(); if (here && !rec) { document.querySelector('dialog[open]')?.close(); await loadTake(id, l); } });
+}
 $('hist').onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) e.target.blur(); };
 let histTop = 0;
 const undo = (t, f) => toast(t, 8000, ['되돌리기', async () => { try { await f(); toast('되돌렸습니다.', 2000); } catch { toast('되돌리지 못했습니다.'); } histUI(); ui(); }]);
@@ -167,7 +168,7 @@ function regUI(on, q, L) {
 }
 function head() { // 음정 칸 위의 한 줄: 지금 무엇을 하는 화면인지
   let t = '';
-  if (S?.saved) t = `${S.song ? '' : `<button class="bk" id="takeX">${ic('back')}<span>뒤로</span></button>`}<b>${esc(S.song && S.meta?.name === S.song.t ? '녹음' : S.meta?.name || '녹음')}</b><p>${[...S.reg ? [1, 0, 2].filter(i => S.reg[i] || i === 1).map(i => `${Z3[i]} ${S.reg[i]}%`) : [], S.meta?.lo ? '음역 ' + span(S.meta) : ''].filter(Boolean).join(' · ')}</p>`;
+  if (S?.saved) t = `${S.song ? '' : `<button class="bk" id="takeX">${ic('back')}<span>뒤로</span></button>`}<b>${esc(S.song && S.meta?.name === S.song.t ? '녹음' : S.meta?.name || '녹음')}</b><p>${[...S.reg ? [1, 0, 2].filter(i => S.reg[i] || i === 1).map(i => `${Z3[i]} ${S.reg[i]}%`) : [], S.meta?.lo ? '음역 ' + span(S.meta) : ''].filter(Boolean).join(' · ')}</p>${takes.some(q => q.id === S.meta?.id) ? '<i class="sp"></i><button class="lnk" id="takeDel">삭제</button>' : ''}`;
   else if (mode === 'free') t = `<b>음정</b><p>${rec ? '녹음 중' : target !== null ? '' : !run && S?.samples.length ? '드래그해서 지난 부분 보기' : '건반을 누르면 목표 음이 됩니다'}</p>`;
   else if (mode === 'song') t = `<b>음정</b><p>${rec ? '녹음 중' : !run && S?.samples.length ? '드래그해서 지난 부분 보기' : ''}</p>`;
   else if (mode === 'train') t = trainHead();
@@ -179,10 +180,11 @@ function head() { // 음정 칸 위의 한 줄: 지금 무엇을 하는 화면�
 // 아래 버튼 세 개: 상황마다 [아이콘, 글자, 하는 일, 모양]
 function bar() {
   const off = !stream || ctx.state !== 'running';
-  if (S?.saved) return [S.song ? ['mic', '다시 부르기', songAgain] : null, [playing() ? 'pause' : 'play', playing() ? '일시정지' : opening === S ? '준비 중' : '재생', togglePlay, 'pri'], ['shot', '주파수 캡처', shoot]];
+  if (S?.saved) return [S.song ? ['mic', '다시 부르기', songAgain] : S.kind === 'free' && !S.list ? ['mic', '다시 부르기', closeTake] : null, [playing() ? 'pause' : 'play', playing() ? '일시정지' : opening === S ? '준비 중' : '재생', togglePlay, 'pri'], ['shot', '주파수 캡처', shoot]];
   if (rec && off) return [null, ['mic', '눌러서 계속 녹음', audio, 'on'], null];
-  if (mode === 'song') return rec ? [null, ['stop', '녹음 끝내기 0:00', recStop, 'on'], null] : [['again', '처음부터', songRestart], ytPlaying() ? ['pause', '일시정지', songToggle, 'pri'] : ['play', '재생', songToggle, 'pri'], ['rec', '녹음 시작', songRec]];
-  if (mode === 'free') return off ? [null, ['mic', '마이크 켜기', () => stream ? audio() : openMic(), 'pri'], null] : [rec ? null : run ? ['pause', '화면 멈추기', freeze] : ['mic', '계속 부르기', listen], rec ? ['stop', '녹음 끝내기 0:00', recStop, 'on'] : ['rec', '녹음 시작', recStart], ['shot', '주파수 캡처', shoot]];
+  if (saving && !timed()) return [null, ['save', '저장 중', () => {}], null];
+  if (mode === 'song') return rec ? [['again', '처음부터 다시', recAgain], ['stop', '녹음 끝내기 0:00', recEnd, 'on'], null] : [['again', '처음부터', songRestart], ytPlaying() ? ['pause', '일시정지', songToggle, 'pri'] : ['play', '재생', songToggle, 'pri'], ['rec', '녹음 시작', songRec]];
+  if (mode === 'free') return off ? [null, ['mic', '마이크 켜기', () => stream ? audio() : openMic(), 'pri'], null] : [rec ? null : run ? ['pause', '화면 멈추기', freeze] : ['mic', '계속 부르기', listen], rec ? ['stop', '녹음 끝내기 0:00', recEnd, 'on'] : ['rec', '녹음 시작', recStart], ['shot', '주파수 캡처', shoot]];
   if (phase === 'ready') return [null, ['play', starting ? '준비 중' : mode === 'train' ? '연습 시작' : '시작', startTimed, 'pri'], null];
   if (phase === 'done') return [['grid', mode === 'train' ? '다른 연습' : '다시 고르기', () => { pausePlay(); phase = 'ready'; delete sess[mode]; preview(); loop(); ui(); draw(); }], ['again', '한 번 더', startTimed, 'pri'], null];
   return [mode === 'ear' ? ['again', '다시 듣기', earAgain] : null, ['stop', '그만하기', finish], mode === 'ear' ? ['skip', '다음 문제', earNext] : null];
@@ -227,7 +229,7 @@ function foldUI() {
 }
 document.querySelectorAll('#snd .ft').forEach(b => b.onclick = () => { const k = b.dataset.f; if (folding()) fold([...$('sndB').children], () => { setOpt('snd', opt.snd === k ? '' : k); ui(); }, () => b.closest('.card').scrollIntoView({ block: 'nearest', behavior: calmQ.matches ? 'auto' : 'smooth' })); else if (k === 'mon') setMon(!monOn); });
 foldQ.addEventListener('change', () => ui());
-$('mon').onclick = () => setMon(!monOn); $('head').onclick = e => { if (e.target.id === 'warnB') headWarn()?.[1](); else if (e.target.closest('#takeX')) goBack(); else if (e.target.dataset.pas !== undefined) { const v = e.target.dataset.pas; setOpt('pas', v); ui(); draw(); if (!e.detail) $('head').querySelector(`[data-pas="${v}"]`)?.focus(); } };
+$('mon').onclick = () => setMon(!monOn); $('head').onclick = e => { if (e.target.id === 'warnB') headWarn()?.[1](); else if (e.target.closest('#takeX')) goBack(); else if (e.target.id === 'takeDel') takeDel(S.meta.id, true); else if (e.target.dataset.pas !== undefined) { const v = e.target.dataset.pas; setOpt('pas', v); ui(); draw(); if (!e.detail) $('head').querySelector(`[data-pas="${v}"]`)?.focus(); } };
 $('hear').onclick = e => { const v = e.target.closest('button')?.dataset.v; if (v) { setOpt('hear', v); setFx(); ui(); } };
 $('tgt').onclick = () => { target = null; ui(); draw(); };
 $('monVol').oninput = () => { setOpt('monVol', +$('monVol').value); setFx(); ui(); };
@@ -292,7 +294,7 @@ document.addEventListener('keydown', e => {
   if (e.code === 'Space') { if (e.target.matches?.('input[type=text]') || document.body.dataset.song === '0' || e.target.closest?.('button') && e.target.matches(':focus-visible')) return; e.preventDefault(); barDo(mode === 'free' && !S?.saved && stream && !rec ? 'A' : 'B'); return; }
   if (e.target.matches?.('input,select')) return;
   const m = { Digit1: 'free', Digit2: 'train', Digit3: 'song' }[e.code];
-  if (m) toMode(m); else if (e.code === 'KeyR' && !timed() && !S?.saved && (mode === 'free' || song)) rec ? recStop() : mode === 'song' ? songRec() : recStart(); else if (e.code === 'KeyS' && !timed() && (mode === 'free' || songView())) shoot(); else if (e.code === 'KeyM') setMon(!monOn);
+  if (m) toMode(m); else if (e.code === 'KeyR' && !timed() && !S?.saved && (mode === 'free' || song) && !saving) rec ? recEnd() : mode === 'song' ? songRec() : recStart(); else if (e.code === 'KeyS' && !timed() && (mode === 'free' || songView())) shoot(); else if (e.code === 'KeyM') setMon(!monOn);
   else if (review() && (e.code === 'ArrowLeft' || e.code === 'ArrowRight')) { e.preventDefault(); seekTo(viewT + (e.code === 'ArrowLeft' ? -1 : 1)); }
 });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { if (stream) { ctx.resume().catch(() => {}); keepAwake(); } else if (want) lost(); draw(); } else { flushRec(); keepMap(); } });

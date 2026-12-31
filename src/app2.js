@@ -123,15 +123,23 @@ async function recStart() {
   if (!tapNode) return toast('이 브라우저에서는 녹음을 쓸 수 없습니다.');
   rec = newRec(ctx.currentTime - S.t0); if (mode === 'song' && song) Object.assign(rec, { song, map: [], mt: 0 }); ui();
 }
+let saving = null; // 저장하는 중인 녹음. 이때 버튼을 또 눌러도 새 녹음이 시작되지 않는다
+const recEnd = () => { if (rec && ctx.currentTime - S.t0 - rec.from > .6) recStop(); }; // 직접 누른 끝내기. "녹음 시작"을 두 번 눌러도 바로 끝나지 않는다
+function takeOf(r, end) { // 지금까지 녹음한 것을 떼어 낸다
+  const T = Object.assign(newSess('free'), { len: end - r.from, pcm: r.pcm, sr: ctx.sampleRate }, songInfo(r));
+  T.samples = S.samples.slice(lower(S.samples, r.from)).map(s => ({ ...s, t: s.t - r.from })); T.spec = S.spec.slice(lower(S.spec, r.from)).map(s => ({ ...s, t: s.t - r.from })); blank(T); return T;
+}
+function recAgain() { // 녹음하다가 처음부터 다시. 앞의 녹음은 남기지 않지만, 길게 불렀으면 바로 저장할 수 있게 한다
+  const r = rec, end = ctx.currentTime - S.t0; if (!r || end - r.from < .6) return; const T = end - r.from > 5 && r.pcm.length ? takeOf(r, end) : null; rec = null; DB.unpart(r.id).catch(() => {});
+  yt.seekTo(song.at, true); if (!ytPlaying()) songGo(); ear.at = -1e9; recStart(); toast('처음부터 다시 녹음합니다.', T ? 8000 : 2500, T && ['앞 녹음 저장', () => saveTake(T, r.song.t.slice(0, 60)).then(ok => ok && toast('"내 기록"에 저장했습니다.', 3000))]);
+}
 function recStop(say) { // say: 스스로 끝났을 때의 알림
   if (!rec) return; const r = rec, end = ctx.currentTime - S.t0; rec = null;
   if (end - r.from < .5 || !r.pcm.length) { ui(); DB.unpart(r.id).catch(() => {}); return toast('너무 짧아서 저장하지 않았습니다.', 3000); }
-  const T = Object.assign(newSess('free'), { len: end - r.from, pcm: r.pcm, sr: ctx.sampleRate }, songInfo(r));
-  T.samples = S.samples.slice(lower(S.samples, r.from)).map(s => ({ ...s, t: s.t - r.from })); T.spec = S.spec.slice(lower(S.spec, r.from)).map(s => ({ ...s, t: s.t - r.from }));
-  const m = mode; blank(T); if (r.map) songHush(); ui();
-  saveTake(T, r.map && r.song.t.slice(0, 60)).then(ok => { // 녹음을 끝내면 바로 다시 듣는 화면으로 간다. 그 사이에 다른 화면으로 갔으면 알려만 준다
-    if (ok) DB.unpart(r.id).catch(() => {}); if (rec || !ok && S?.saved) return;
-    if (mode === m && !S?.saved && (!r.map || song?.id === r.song.id)) { openTake(T); if (r.map && ok) toast(typeof say === 'string' ? say : '"내 기록"에 저장했습니다.', 3000); } else if (ok) toast('녹음을 "내 기록"에 저장했습니다.', 10000, ['열기', () => openTake(T)]);
+  const T = takeOf(r, end), m = mode; if (r.map) songHush(); saving = T; ui();
+  Promise.all([saveTake(T, r.map && r.song.t.slice(0, 60)), new Promise(q => setTimeout(q, 350))]).then(([ok]) => { if (saving === T) saving = null; // 녹음을 끝내면 바로 다시 듣는 화면으로 간다. 그 사이에 다른 화면으로 갔으면 알려만 준다
+    if (ok) DB.unpart(r.id).catch(() => {}); if (rec || !ok && S?.saved) return ui();
+    if (mode === m && !S?.saved && (!r.map || song?.id === r.song.id)) { openTake(T); if (ok) toast(typeof say === 'string' ? say : '"내 기록"에 저장했습니다.', 3000); } else { if (ok) toast('녹음을 "내 기록"에 저장했습니다.', 10000, ['열기', () => openTake(T)]); ui(); }
   });
 }
 let takes = [];
@@ -148,10 +156,10 @@ function thumb(s) { const a = s.samples.filter(q => q.m !== null); if (!a.length
 let takesErr = false;
 async function listTakes() { try { takes = await DB.list(); takesErr = false; } catch { takesErr = true; } $('recN').textContent = takes.length || ''; $('recN').hidden = !takes.length; if ($('dHist').open) histUI(); }
 const toShare = h => h === null || h === undefined ? null : h < .24 ? h / .24 * .3 : h > .76 ? .7 + (h - .76) / .24 * .3 : .3 + (h - .24) / .52 * .4, newH = (h, rv) => h === null || h === undefined || rv > 2 ? h ?? null : toShare(rv ? h : clamp(.5 + (h - .5) * 1.733, 0, 1)); // 예전 버전의 녹음은 구역 경계가 달랐다
-async function loadTake(id) {
+async function loadTake(id, list) { // list: 목록에서 열었다
   const meta = takes.find(t => t.id === id), d = await DB.get(id).catch(() => null); if (!d) return toast('이 녹음을 찾지 못했습니다.');
   const samples = []; for (let i = 0; i < d.P.length; i += 5) { const [t, m, n, v, h] = d.P.subarray(i, i + 5); samples.push({ t, m: isNaN(m) ? null : m, n: isNaN(n) ? null : n, v, h: isNaN(h) ? null : newH(h, d.rv) }); }
-  openTake(Object.assign(newSess(d.kind), { ...d, spec: d.rv > 2 ? d.spec : d.spec.map(s => ({ ...s, h: newH(s.h, d.rv), F: d.rv ? s.F : (s.F || []).slice(0, 2) })), samples, pcm: [{ t: d.first, d: d.pcm }], meta, nr: !!d.noise, rounds: d.rounds || [] }));
+  openTake(Object.assign(newSess(d.kind), { ...d, spec: d.rv > 2 ? d.spec : d.spec.map(s => ({ ...s, h: newH(s.h, d.rv), F: d.rv ? s.F : (s.F || []).slice(0, 2) })), samples, pcm: [{ t: d.first, d: d.pcm }], meta, nr: !!d.noise, rounds: d.rounds || [], list }));
 }
 const drop = s => { if (s?.saved && s.url) { URL.revokeObjectURL(s.url); s.url = null; } if (s?.saved) s.clean = null; }; // 닫은 녹음이 메모리에 쌓이지 않게
 function openTake(T) {
