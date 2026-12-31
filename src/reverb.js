@@ -2,12 +2,14 @@
 //  - 처음 울림: 방의 벽에 비친 소리의 거리와 방향을 실제 크기로 계산한다(거울상 방법). 좌우 귀에 닿는 시간과 세기가 달라 넓게 들린다
 //  - 뒤 울림: 다섯 음역이 저마다 다른 빠르기로 사라진다. 낮은 음역은 좌우가 비슷하고 높은 음역은 서로 달라서 실제 공간처럼 둘러싼다
 (function (root) {
-  // pre: 첫 울림까지(ms), rt: 다섯 음역이 60dB 줄어드는 시간(초), box: 방 크기(m), wall: 벽에 부딪힐 때 남는 비율, er: 처음 울림의 비중, on: 뒤 울림이 차오르는 구간(ms), lo/hi: 저역·고역 차단(Hz)
+  // pre: 첫 울림까지(ms), rt: 다섯 음역이 60dB 줄어드는 시간(초), box: 방 크기(m), wall: 벽에 부딪힐 때 남는 비율, er: 처음 울림의 비중, on: 뒤 울림이 차오르는 구간(ms), lo/hi: 저역·고역 차단(Hz), tone: 음색 [높이(Hz), 폭, dB], say: 화면에 적는 설명
+  // 네 종류가 바꾸자마자 구분되도록 벌려 둔다. 방은 짧고, 노래방은 벽에 반사된 소리와 가운데 음역이 많고, 스튜디오는 벽 없이 밝고, 공연장은 늦게 차올라 길게 남는다
   const REVERBS = {
-    room:  { name: '방',     pre: 4,  rt: [.55, .6, .55, .45, .32], box: [5.2, 4.1, 2.8], wall: .82, er: .42, on: [6, 28],   lo: 170, hi: 9500 },
-    song:  { name: '노래방',   pre: 16, rt: [1.5, 1.7, 1.6, 1.25, .8], box: [8.5, 6.2, 3.1], wall: .8, er: .22, on: [4, 40], lo: 220, hi: 9000 },
-    plate: { name: '스튜디오', pre: 22, rt: [1.4, 1.7, 1.9, 1.5, .95], box: null, wall: 0, er: 0, on: [0, 5], lo: 210, hi: 11500 },
-    hall:  { name: '공연장',   pre: 12, rt: [2.7, 2.6, 2.3, 1.7, .95], box: [24, 16, 10], wall: .86, er: .3, on: [6, 90],  lo: 190, hi: 8500 }
+    room:  { name: '방', say: '짧고 또렷하게',     pre: 2,  rt: [.48, .52, .48, .4, .3], box: [4.4, 3.5, 2.6], wall: .8, er: .55, on: [4, 18], lo: 180, hi: 8000, tone: [700, .7, 1.5] },
+    song:  { name: '노래방', say: '가까운 벽에서 울리듯',   pre: 8,  rt: [.9, 1.05, 1.05, .85, .5], box: [7.2, 5.2, 2.8], wall: .86, er: .5, on: [8, 40], lo: 240, hi: 6500, tone: [1300, .8, 3.5] },
+    plate: { name: '스튜디오', say: '음원처럼 매끈하게', pre: 26, rt: [1.3, 1.7, 1.95, 1.7, 1.1], box: null, wall: 0, er: 0, on: [0, 5], lo: 260, hi: 12000, tone: [5000, .7, 1.5] },
+    hall:  { name: '공연장', say: '길고 웅장하게',   pre: 30, rt: [3.3, 3.3, 2.9, 1.9, .95], box: [32, 20, 13], wall: .86, er: .2, on: [10, 130], lo: 150, hi: 7000, tone: [320, .7, 1] },
+    piano: { name: '피아노', pre: 4,  rt: [.55, .6, .55, .45, .32], box: [5.2, 4.1, 2.8], wall: .82, er: .42, on: [6, 28], lo: 170, hi: 9500 } // 연습과 안내음의 피아노에 옅게 깐다
   };
   const EDGE = [200, 700, 2200, 6000], SAME = [.75, .4, .12, 0, 0]; // 음역의 경계, 좌우가 같은 정도
   function filt(x, sr, f, kind, Q = Math.SQRT1_2, dB = 0) {
@@ -53,7 +55,7 @@
     }
     const fade = Math.round(sr * .05);
     // 낮은 웅웅거림과 답답한 400Hz를 덜고, 'ㅅ' 소리가 튀지 않게 높은 쪽을 부드럽게 깎는다
-    for (const x of out) { filt(x, sr, p.lo, 'hp'); filt(x, sr, 420, 'peak', .9, -2.5); filt(x, sr, Math.min(p.hi, sr * .45), 'lp', .6); for (let i = 0; i < fade; i++) x[N - 1 - i] *= i / fade; }
+    for (const x of out) { filt(x, sr, p.lo, 'hp'); filt(x, sr, 420, 'peak', .9, -2.5); if (p.tone) filt(x, sr, p.tone[0], 'peak', p.tone[1], p.tone[2]); filt(x, sr, Math.min(p.hi, sr * .45), 'lp', .6); for (let i = 0; i < fade; i++) x[N - 1 - i] *= i / fade; }
     const voice = x => { const y = Float64Array.from(x), w = 1 - Math.exp(-2 * Math.PI * 650 / sr); let a = 0; for (let i = 0; i < y.length; i++) y[i] = a += w * (y[i] - a); return filt(y, sr, 160, 'hp'); }, one = new Float64Array(4096); one[0] = 1; // 노래 목소리의 평균 세기: 650Hz 위로 갈수록 작아진다
     const k = Math.sqrt(energy(voice(one)) * 2 / (energy(voice(out[0])) + energy(voice(out[1]))));
     return out.map(x => Float32Array.from(x, v => v * k));

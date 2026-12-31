@@ -19,7 +19,7 @@ function voiceFx(ac, ir, vox) { // vox: 보컬 이펙트 처리기(vox.js). 아�
     input.connect(hp); hp.connect(dry); hp.connect(send); const d = ac.createDelay(1), f = ac.createGain(), l = ac.createBiquadFilter(), e = ac.createGain(); d.delayTime.value = .29; f.gain.value = .4; l.frequency.value = 3600; e.gain.value = 0; hp.connect(d); d.connect(l); l.connect(f).connect(d); l.connect(e).connect(echo); plain = [d, l, f, e]; };
   plug(vox);
   let irK = '', irT = 0;
-  return { in: input, out, verb, plug, pass, // pass: 목소리를 뺀 채로 듣고 있을 때도 미리 듣기의 피아노는 그대로 들려준다
+  return { in: input, out, verb, plug, pass, // pass: 목소리를 뺀 채로 듣고 있을 때도 "효과 들어 보기"의 피아노는 그대로 들려준다
     room(type, skip) { // 울림의 종류나 앞을 덜어 낼 만큼이 바뀌면, 울림을 잠깐 줄인 사이에 갈아 끼워서 "툭" 소리가 나지 않게 한다
       const k = type + skip, put = () => { verb.buffer = irBuffer(ac, type, skip); }; if (k === irK) return; clearTimeout(irT); if (!irK) { irK = k; return put(); } irK = k;
       gate.gain.setTargetAtTime(0, ac.currentTime, .012); irT = setTimeout(() => { put(); gate.gain.setTargetAtTime(1, ac.currentTime, .012); }, 80); },

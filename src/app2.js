@@ -220,7 +220,7 @@ $('takeFx').onclick = () => setFxs('on', !takeFx().on);
 $('save').onclick = () => S.song && isFile(S.song.id) && S.song.seg.length ? saveAsk() : saveFile();
 function singLevel(pcm) { const a = []; for (let i = 0; i + 2048 <= pcm.length; i += 2048) { let s = 0; for (let j = i; j < i + 2048; j += 4) s += (pcm[j] / 32768) ** 2; a.push(10 * Math.log10(s / 512 + 1e-12)); } a.sort((x, y) => x - y); const t = a[a.length - 1 - Math.min(Math.floor(a.length * .05), 23)] ?? -26, v = a.filter(x => x > t - 22); return v.length ? mean(v) : -26; } // 노래한 부분의 평균 크기(dB)
 async function wetPcm(pcm, sr, o, up, tell, seg = 60) { // 긴 녹음은 1분씩 나눠 이펙트를 입힌다. 한꺼번에 하면 휴대폰의 메모리가 모자란다. 앞 12초를 겹쳐 돌려서 울림과 컴프레서가 이어지게 한다
-  const N = pcm.length + Math.ceil(sr * 2.6), L = sr * seg, X = Math.round(sr * .2), out = new Int16Array(N * 2);
+  const N = pcm.length + Math.ceil(sr * 3.3), L = sr * seg, X = Math.round(sr * .2), out = new Int16Array(N * 2);
   for (let s = 0; s < N; s += L) {
     if (N - s < L * .4 && s) break; const last = N - s - L < L * .4, a = Math.max(0, s - sr * 12), e = last ? N : Math.min(N, s + L + X), oc = new OfflineAudioContext(2, e - a, sr), m = Math.max(1, Math.min(e, pcm.length) - a), b = oc.createBuffer(1, m, sr), d = b.getChannelData(0); if (N > L * 1.4) tell(Math.round(s / N * 100));
     for (let i = 0; i < m; i++) d[i] = (pcm[a + i] || 0) / 32768 * up.g;
@@ -240,7 +240,7 @@ function mrSegs(s) { // 녹음의 어느 때에 반주의 어디가 들렸는지
   G.forEach((g, i) => { const p = G[i - 1], n = G[i + 1], t0 = p ? g[0] - p[1] < .8 ? (g[0] + p[1]) / 2 + y : g[0] + y - .15 : g[0] < .7 ? 0 : g[0] + y - .3, t1 = n ? n[0] - g[1] < .8 ? (n[0] + g[1]) / 2 + y : g[1] + y + .15 : s.len + 9, v = g[2] + (t0 - y) * g[3] - w(g[3]); o.push(v < 0 ? [t0 - v / g[3], t1, 0, g[3]] : [t0, t1, v, g[3]]); }); return o;
 }
 async function withMr(s, f, voice, vc, tell) { // 반주는 키만큼 높거나 낮게 읽히는 속도로 풀고, 길이는 mix.js가 되돌린다
-  const sr = s.sr, segs = mrSegs(s), rate = Math.round(sr / 2 ** ((s.song.k || 0) / 12)), n = Math.ceil((s.len - s.first + 2.6) * sr), gm = (opt.mrVol / 100) ** 1.5, gv = playVolOf(opt.playVol), end = s.len - s.first;
+  const sr = s.sr, segs = mrSegs(s), rate = Math.round(sr / 2 ** ((s.song.k || 0) / 12)), n = Math.ceil((s.len - s.first + 3.3) * sr), gm = (opt.mrVol / 100) ** 1.5, gv = playVolOf(opt.playVol), end = s.len - s.first;
   const b = await new OfflineAudioContext(2, 1, rate).decodeAudioData(await f.arrayBuffer()), mr = Array.from({ length: Math.min(2, b.numberOfChannels) }, (_, i) => b.getChannelData(i));
   return apart({ voice, vc, mr, rate, sr, segs, n, gm, gv, end }, tell);
 }

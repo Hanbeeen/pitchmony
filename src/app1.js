@@ -99,10 +99,10 @@ function loadPiano() {
   })).catch(() => { if (!keys_.size) pianoP = null; });
 }
 const pianoReady = () => Promise.race([loadPiano(), new Promise(r => setTimeout(r, 4000))]);
-function output() { // 미리듣기 피아노: 작은 방의 울림을 조금 섞는다
+function output() { // 들려주는 피아노: 작은 방의 울림을 조금 섞는다
   if (bus) return bus;
   bus = ctx.createGain(); bus.connect(ctx.destination);
-  const v = ctx.createConvolver(), wet = ctx.createGain(); v.normalize = false; v.buffer = irBuffer(ctx, 'room'); wet.gain.value = .12;
+  const v = ctx.createConvolver(), wet = ctx.createGain(); v.normalize = false; v.buffer = irBuffer(ctx, 'piano'); wet.gain.value = .12;
   bus.connect(v).connect(wet).connect(ctx.destination);
   return bus;
 }
@@ -141,7 +141,7 @@ function setFx() {
   if (!fx) return; const o = takeFx() && (playing() || !monOn) ? fxNow() : opt, only = hearOnly(), skip = only ? lag : 0; if (o.rvType !== 'off') fx.room(fx.type = o.rvType, Math.min(.1, skip)); // 이펙트만 들을 때는 늦은 만큼 울림과 에코를 앞당긴다
   const c = ctx.currentTime; monIn.gain.setTargetAtTime(monOn && stream && !playing() ? tapNode ? 1 : Math.min(2, volOf(opt.monVol)) : 0, c, .015); tapNode?.port.postMessage({ vol: volOf(opt.monVol) }); fx.mix(wetOf(o), c, only ? echoOf(o.echo) : -1, playing() ? 0 : .08); fx.set({ ...voxOpt(o), skip });
 }
-async function rvTest() { // 마이크 없이도 울림이 어떤지 들어 본다
+async function rvTest() { // "효과 들어 보기": 마이크 없이도 이펙트가 어떤지 피아노 세 음으로 들려준다
   voice(); await pianoReady(); const c = ctx.currentTime + .03; muteUntil = c + 2.5; [60, 64, 67].forEach((m, i) => { key(m, c + i * .14, .22, null, .8, fx.in); if (hearOnly()) key(m, c + i * .14, .22, null, .8, fx.pass); });
 }
 function setMon(on) {
