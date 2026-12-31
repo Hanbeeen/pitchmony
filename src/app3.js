@@ -5,7 +5,7 @@ function paintPip() {
   g.setTransform(r, 0, 0, r, 0, 0); g.fillStyle = C.stage; g.fillRect(0, 0, w, h); g.textBaseline = 'middle'; g.textAlign = 'left';
   if (q && q.m !== null) {
     const s = name(q.n); g.font = font(44, 700); g.fillStyle = C.ink; g.fillText(s, 14, 33);
-    const x = 26 + g.measureText(s).width; g.fillStyle = vCol(q.v); if (q.v && q.v !== 9) arrow(g, x + 14, 32, 22, q.v < 0); else { g.beginPath(); g.arc(x + 14, 32, 7, 0, 7); g.fill(); }
+    const x = 26 + Math.max(...KO.map((_, i) => g.measureText(name(60 + i)).width)); g.fillStyle = vCol(q.v); if (q.v && q.v !== 9) arrow(g, x + 14, 32, 22, q.v < 0); else { g.beginPath(); g.arc(x + 14, 32, 7, 0, 7); g.fill(); }
     if (q.h !== null && q.h !== undefined) { const bw = w - 28, [a, b] = ratio(q.h), k = q.hk ?? headK(q.h), m = Math.round(14 + bw * a / 100); g.fillStyle = HC[0]; g.fillRect(14, top - 22, m - 15, 6); g.fillStyle = HC[3]; g.fillRect(m + 1, top - 22, 13 + bw - m, 6); g.fillStyle = C.ink; g.font = font(12, 700); g.fillText('흉성 ' + a, 14, top - 7); g.textAlign = 'right'; g.fillText('두성 ' + b, w - 14, top - 7); g.font = font(17, 700); g.fillStyle = hTxt(q.h); g.fillText(HN[k], w - 14, 33); g.textAlign = 'left'; }
   } else { g.fillStyle = C.muted; g.font = font(15); g.fillText(stream ? '소리를 내 보세요' : '마이크가 꺼져 있습니다', 14, top / 2); }
   if (h - top > 40) { g.save(); g.beginPath(); g.rect(0, top, w, h - top); g.clip(); g.translate(0, top); paint(g, w, h - top, true); g.restore(); }
@@ -128,13 +128,18 @@ $('calO').onclick = () => { const r = myRef(); if (!r) return; r.off = !r.off; s
 // ---- 화면 상태 ----
 const put = (e, t) => { if (e._t !== t) e.textContent = e._t = t; }, css = (e, k, v) => { const c = e._c ||= {}; if (c[k] !== v) e.style.setProperty(k, c[k] = v); };
 let heldF = null;
+function nameUI(m, wide) { // 큰 음 이름. 가장 넓은 이름만큼 늘 자리를 잡아 두어서 음이 바뀌어도 옆의 말과 헤르츠가 움직이지 않는다. wide: 음이 없어도 자리는 그대로 둔다
+  const e = $('nName'), oct = opt.naming === 'oct', t = m === null ? wide ? '–' : '' : name(m), key = opt.naming + t; if (e._t === key) return; e._t = key; if (!t) return e.textContent = '–';
+  const [, k, s, o] = m === null ? [0, '–', '', ''] : (syl(m) + (oct ? '' : Math.floor(m / 12) - 1)).match(/^([^#\d-]+)(#?)(.*)$/);
+  e.innerHTML = `${oct ? `<small>${m === null ? '' : t.split(' ')[0] + ' '}</small>` : ''}<span class="nl" data-w="${opt.naming === 'en' ? 'G' : '솔'}"><span>${k}<span class="na"><i>${s}</i><i>${o}</i></span></span></span>`;
+}
 function readout() { // 오른쪽 칸: 지금 낸 소리. 조용해지면 마지막 값을 흐리게 남겨 둔다
   const L = live(), q = L ? now : frame(), on = !!q && q.m !== null; if (!L && on) heldF = q;
   put($('now').querySelector('h2'), L || !S ? '현재 음' : '재생 위치의 음');
   if (on && !q.v && Math.abs(q.off) > 60 && $('nSay')._t) return regUI(on, q, L); // 다음 음으로 옮겨 가는 순간에는 직전 표시를 그대로 둔다
   const hear = L && mode === 'ear' && run && S.ph === 'hear', v = on ? { m: q.m, n: q.n, off: q.off, v: q.v, ref: q.ref } : L ? last : heldF || last, has = !hear && v.m !== null && v.n !== null && v.n !== undefined, nm = has && !v.v && Math.abs((v.ref ?? 99) - v.m) < .8 ? Math.round(v.ref) : v.n;
-  $('now').classList.toggle('past', !on && has); $('now').classList.toggle('none', !has);
-  put($('nName'), has ? name(nm) : '–'); put($('nHz'), has ? `${midiToHz(v.m, opt.a4).toFixed(0)}Hz` : '');
+  $('now').classList.toggle('past', !on && has); $('now').classList.toggle('none', !has); $('now').classList.toggle('hear', !!hear); $('now').classList.toggle('oct', opt.naming === 'oct');
+  nameUI(has ? nm : null, hear); put($('nHz'), has ? `${midiToHz(v.m, opt.a4).toFixed(0)}Hz` : '');
   const o = !has || v.v === 9 ? 0 : v.v ? Math.sign(v.v) * Math.max(Math.abs(v.off), opt.tol) : clamp(v.off, -opt.tol, opt.tol), far = Math.abs(o) > 60; // 음이 막 바뀐 순간에 바늘이 튀지 않게 판정과 맞춘다
   put($('nSay'), hear ? '들어 보세요' : !has ? stream ? '소리를 내 보세요' : '마이크가 꺼져 있습니다' : !on ? '방금 부른 음' : v.v === 9 ? '부르는 중' : far ? `${Math.max(1, Math.round(Math.abs(o) / 100))}반음 ${o < 0 ? '더 높게' : '더 낮게'}` : !v.v ? '정확합니다' : v.v > 0 ? '조금 높습니다' : '조금 낮습니다');
   css($('nSay'), 'color', on ? vCol(v.v) : 'var(--mut)');
