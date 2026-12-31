@@ -63,10 +63,10 @@ function setKey(k) {
 const songName = t => (t || '').replace(/\[[^\]]*\]|\([^)]*\)|【[^】]*】/g, ' ').split(/\s[/|│ㅣ]\s?/)[0].replace(/(금영|TJ|태진)\s*노래방|노래방|karaoke|instrumental|\binst\b\.?|\bMR\b|\bKY\b\.?\s*\d*|No\.\s*\w+|반주|[남여]자?\s?키|원키/gi, ' ').replace(/\s+/g, ' ').replace(/^[\s\-–]+|[\s\-–]+$/g, '');
 function keyAsk() {
   const f = yt?.file; if (rec) return toast('녹음을 끝낸 뒤에 바꿔 주세요.');
-  $('ask').innerHTML = f ? `<h2>키 조절</h2><div class="stp big_"><button data-k="-1" aria-label="낮추기"><svg class="i"><use href="#i-less"/></svg></button><b id="keyNow"></b><button data-k="1" aria-label="높이기"><svg class="i"><use href="#i-more"/></svg></button></div><div class="rows_"><button class="btn" data-key="0">원래 키</button><button class="btn" data-key="-4">여자 노래를 남자 키로 (−4)</button><button class="btn" data-key="4">남자 노래를 여자 키로 (+4)</button></div><button class="btn sm" data-close>닫기</button>`
-    : `<h2>키 조절</h2><p>유튜브 영상의 키는 바꿀 수 없습니다. 키가 다른 영상을 찾거나, 노래 파일을 열면 키를 바꿀 수 있습니다.</p><div class="rows_"><button class="btn" data-find="남자키">남자 키 영상 찾기</button><button class="btn" data-find="여자키">여자 키 영상 찾기</button><button class="btn" data-open>내 파일 열기</button></div><button class="btn sm" data-close>닫기</button>`;
+  $('ask').innerHTML = f ? `${askHead('키 조절')}<div class="stp big_"><button data-k="-1" aria-label="낮추기"><svg class="i"><use href="#i-less"/></svg></button><b id="keyNow"></b><button data-k="1" aria-label="높이기"><svg class="i"><use href="#i-more"/></svg></button></div><div class="rows_"><button class="btn" data-key="0">원래 키</button><button class="btn" data-key="-4">여자 노래를 남자 키로 (−4)</button><button class="btn" data-key="4">남자 노래를 여자 키로 (+4)</button></div>`
+    : `${askHead('키 조절')}<p>유튜브 영상의 키는 바꿀 수 없습니다. 키가 다른 영상을 찾거나, 노래 파일을 열면 키를 바꿀 수 있습니다.</p><div class="rows_"><button class="btn" data-find="남자키">남자 키 영상 찾기</button><button class="btn" data-find="여자키">여자 키 영상 찾기</button><button class="btn" data-open>내 파일 열기</button></div>`;
   $('ask').onclick = e => {
-    const b = e.target.closest('button'); if (!b) return; if (b.dataset.close !== undefined) return $('dAsk').close(); if (b.dataset.k) return setKey(yt.key + +b.dataset.k); if (b.dataset.key) return setKey(+b.dataset.key);
+    const b = e.target.closest('button'); if (!b) return; if (b.dataset.close !== undefined) return; if (b.dataset.k) return setKey(yt.key + +b.dataset.k); if (b.dataset.key) return setKey(+b.dataset.key);
     $('dAsk').close(); if (b.dataset.open !== undefined) return $('sPickF').click(); const t = songName(song?.t); songNew(); window.open('https://www.youtube.com/results?search_query=' + encodeURIComponent(`${t} 노래방 ${b.dataset.find}`), '_blank', 'noopener'); songMsg = '영상의 링크를 복사해서 여기에 붙여 넣으세요.'; ui();
   };
   mrUI(); $('dAsk').showModal();

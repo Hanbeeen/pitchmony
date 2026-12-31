@@ -1,4 +1,5 @@
 // ---- 노래 부르기: 유튜브 영상(노래방, MR)을 틀어 놓고 부른다. 영상은 유튜브가 주는 재생기로만 보여 주고, 그 위에는 아무것도 얹지 않는다 ----
+const upQ = matchMedia('(max-width:900px) and (min-height:481px)'); upQ.addEventListener('change', () => ui()); // 세로로 든 휴대폰: 창이 아래에서 올라오고, 노래 화면의 조절 막대가 영상 아래에 모인다
 let yt = null, tube = null, ytP = null, ytSt = -1, ytWant = null, song = null, songs = store.get('songs', []), songMsg = '', songWait = false, mrRate = 1;
 const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1, PHONE = IOS || /Android/.test(navigator.userAgent); // 휴대폰은 유튜브로 넘어가면 이 화면의 녹음이 멈춘다. 아이폰은 앱이 영상의 소리 크기를 바꿀 수 없다
 const songView = () => S?.saved ? S.song || null : mode === 'song' ? song : null, ytPlaying = () => ytSt === 1 || ytSt === 3;
@@ -17,7 +18,7 @@ async function songOpen(q) { // q: { id, at, t }, 파일이면 { k: 키, f: 파�
   const old = !!S?.saved; songMsg = ''; if (isFile(q.id)) return songFile(q, old); if (location.protocol === 'file:') { songMsg = '"피치모니 실행"으로 열어야 유튜브가 재생됩니다.'; return ui(); }
   songWait = true; ui(); try { await ytApi(); } catch { songWait = false; if (old && S?.song === q) toast('유튜브에 연결하지 못했습니다. 반주 없이 녹음만 들을 수 있습니다.'); else songMsg = '유튜브에 연결하지 못했습니다. 인터넷 연결을 확인해 주세요.'; return ui(); }
   songWait = false; if (old ? S?.song !== q : mode !== 'song' || S?.saved) return ui();
-  songSet(q); ui(); ytLoad(q.id, S?.saved ? 0 : song.at);
+  songSet(q); ui(); ytLoad(q.id, S?.saved ? S.song.seg.length && mrAt(viewT) || 0 : song.at);
 }
 const songSet = q => { if (S?.saved) return; song = { id: q.id, at: q.at || 0, t: q.t || '', ...(isFile(q.id) ? { k: q.k || 0, n: q.n } : {}) }; mrRate = 1; if (run) freeze(); delete sess.song; S = null; if (stream) listen(); };
 async function songFile(q, old) {
@@ -31,7 +32,7 @@ let ytNow = ''; // 재생기에 들어 있는 노래. 녹음에 딸린 영상이
 const songBack = () => { if (mode === 'song' && song && yt && ytNow !== song.id) isFile(song.id) ? songOpen(song) : ytLoad(song.id, song.at); };
 function ytLoad(id, at) {
   if (yt?.file) { mrP.pauseVideo(); yt = tube; } ytSt = -1; ytNow = S?.saved ? '' : id; if (yt) { if (yt.cueVideoById) { yt.cueVideoById({ videoId: id, startSeconds: at }); yt.setPlaybackRate(mrRate); } else yt.later = [id, at]; return; }
-  yt = tube = new YT.Player('yt', { width: '100%', height: '100%', videoId: id, host: 'https://www.youtube-nocookie.com', playerVars: { playsinline: 1, rel: 0, start: at || undefined, origin: location.origin }, events: { onReady() { tube.setVolume(opt.mrVol); if (yt !== tube) return; if (yt.later) ytLoad(...yt.later); ui(); }, onStateChange: e => yt === tube ? ytState(e.data) : e.data === 1 && tube.pauseVideo(), onError: e => yt === tube && ytFail(e.data) } });
+  yt = tube = new YT.Player('yt', { width: '100%', height: '100%', videoId: id, host: 'https://www.youtube-nocookie.com', playerVars: { playsinline: 1, rel: 0, start: Math.floor(at) || undefined, origin: location.origin }, events: { onReady() { tube.setVolume(opt.mrVol); if (yt !== tube) return; if (yt.later) ytLoad(...yt.later); ui(); }, onStateChange: e => yt === tube ? ytState(e.data) : e.data === 1 && tube.pauseVideo(), onError: e => yt === tube && ytFail(e.data) } });
 }
 const songDrop = id => { songs = songs.filter(s => s.id !== id); store.set('songs', songs); if (isFile(id)) DB.delFile(id).catch(() => {}); };
 let songOut = null; // 막힌 영상
@@ -43,7 +44,7 @@ function ytFail(c) {
 function ytState(s) {
   ytSt = s; const v = songView(); if (!v) { if (ytPlaying()) yt.pauseVideo(); return; } // 다른 화면으로 옮긴 뒤에는 소리가 나지 않게 한다
   const t = yt.getVideoData?.()?.title; if (t) v.t = t;
-  if (S?.saved) { if (s === 1) ytWant?.(true); else if (s === 3) songStall(); else if (s === 2 && playing()) player.pause(); return; }
+  if (S?.saved) { if (s === 1) ytWant ? ytWant(true) : songFollow(); else if (s === 3) songStall(); else { ytAt = yt.getCurrentTime(); if (s === 2 && playing()) player.pause(); } return; }
   if (s === 1) { const L = [{ id: v.id, at: v.at, t: v.t, ...(isFile(v.id) ? { k: v.k, n: v.n } : {}) }, ...songs.filter(q => q.id !== v.id)]; songs = L.slice(0, 12); store.set('songs', songs); L.slice(12).forEach(q => isFile(q.id) && DB.delFile(q.id).catch(() => {})); if (stream && !run) return listen(); }
   if (s === 0 && rec) return recStop('노래가 끝나서 녹음을 저장했습니다.');
   if ((s === 0 || s === 2) && run && !rec) return freeze(); // 멈추면 방금 부른 부분을 드래그해서 볼 수 있다
@@ -57,7 +58,13 @@ let goT; function songGo() { yt.playVideo(); clearTimeout(goT); if (matchMedia('
 const songToggle = () => { if (!yt?.playVideo) return toast('영상을 불러오는 중입니다.', 2500); clearTimeout(goT); ytPlaying() ? yt.pauseVideo() : songReady(songGo); };
 const songRestart = () => { if (!yt?.seekTo) return toast('영상을 불러오는 중입니다.', 2500); songReady(() => { yt.seekTo(song.at, true); songGo(); }); };
 const songRec = () => { if (!yt?.playVideo) return toast('영상을 불러오는 중입니다.', 2500); songReady(() => { if (!stream) return; if (!ytPlaying()) songGo(); ear.at = -1e9; recStart(); }); };
-const songHush = () => { clearTimeout(goT); ytWant?.(false); if (yt?.pauseVideo && ![0, 2, 5].includes(ytSt)) yt.pauseVideo(); }; // 광고가 나오는 중에도 멈춘다
+let ytAt = 0, hushT = -1e9; // 영상이 멈춘 자리, 앱이 영상을 멈춘 때
+function songFollow() { // 다시 듣기: 앱의 버튼 말고 영상에 있는 재생 버튼을 눌러도 목소리가 함께 나온다. 영상에서 자리를 옮겼으면 그 자리부터 듣는다
+  if (!S.song.seg.length || !S.pcm.length || playing() || opening || performance.now() - hushT < 700) return;
+  const v = yt.getCurrentTime(), g = S.song.seg.find(g => v <= g[2] + g[1] * g[3] + .4) || S.song.seg.at(-1); if (Math.abs(v - ytAt) > 1.2) viewT = clamp((v - g[2]) / g[3] + syncOf(), S.first, S.len); togglePlay();
+}
+const songAgain = () => { const q = S.song; closeTake(); if (song?.id !== q.id) songOpen({ id: q.id, at: songs.find(s => s.id === q.id)?.at || 0, t: q.t, k: q.k }); }; // 다시 부르기
+const songHush = () => { clearTimeout(goT); hushT = performance.now(); ytWant?.(false); if (yt?.pauseVideo && ![0, 2, 5].includes(ytSt)) yt.pauseVideo(); }; // 광고가 나오는 중에도 멈춘다
 function songNew() { if (rec) return toast('녹음을 끝낸 뒤에 바꿔 주세요.'); songHush(); if (run) freeze(); song = null; songMsg = ''; $('sUrl').value = ''; if (stream) listen(); ui(); }
 // 녹음하는 동안 녹음 시간과 영상 시간을 함께 적어 두면, 다시 들을 때 반주를 같은 자리에 맞출 수 있다
 function songMark(t, c) { // 두 시계를 바로 이어서 읽는다. ctx.currentTime은 묶음 단위로 뛰어서 평균 반 묶음만큼 앞서 있다
@@ -86,7 +93,7 @@ let syncT = 0, syncG = null, syncD = [], syncV = null, syncHold = false, hopLag 
 const songT = () => { const g = syncG, v = yt.getCurrentTime(); syncT = performance.now(); syncD = []; syncHop = false; syncV = v - syncT / 1000 * g[3] * rate; return clamp((v - g[2]) / g[3] + syncOf() + wobOf(g) + playLag * rate, S.first, S.len); }; // 지금 틀면 맞는 목소리의 자리
 async function songCue(t) { // 다시 듣기: 영상이 나오기 시작할 때까지 기다린다. 반환: 목소리를 시작할 시간
   const g = segAt(t); syncHold = false; syncG = null; if (!yt?.playVideo || !g) return t; syncG = g; yt.setPlaybackRate(g[3] * rate); yt.setVolume(opt.mrVol); yt.seekTo(mrAt(t), true); yt.playVideo();
-  const ok = ytSt === 1 && await new Promise(r => setTimeout(() => r(ytSt === 1), 350)) || await new Promise(r => { const T = setTimeout(() => r(false), 5000); ytWant = v => { clearTimeout(T); r(v); }; }); ytWant = null;
+  const ok = ytSt === 1 && await new Promise(r => setTimeout(() => r(ytSt === 1), 350)) || await new Promise(r => { const T = setTimeout(() => { r(false); toast('영상이 나오지 않으면 영상에 있는 재생 버튼을 눌러 주세요.', 8000); }, 5000); ytWant = v => { clearTimeout(T); r(v); }; }); ytWant = null;
   return ok ? songT() : t;
 }
 // 화면을 그릴 때마다 둘의 자리를 견줘서 0.35초 동안 고르게 0.01초 넘게 벌어져 있으면 목소리를 옮긴다. 유튜브는 처음 튼 뒤 0.3초쯤 시간을 틀리게 알려 줄 때가 있어서 고르지 않은 동안은 기다린다
@@ -110,22 +117,29 @@ function songHop(d) { // 목소리를 잠깐(0.04초쯤) 줄인 사이에 옮긴
 function songStall() { if (!playing() || yt.file || !S.song.seg.length) return; syncHold = true; syncD = []; playG.gain.setTargetAtTime(0, ctx.currentTime, .01); } // 영상이 끊긴 동안은 목소리도 쉬고, 다시 나오면 그 자리로 맞춘다
 const thumbOf = id => `https://i.ytimg.com/vi/${id}/mqdefault.jpg`;
 function songUI() {
+  { const box = S?.saved && S.song && upQ.matches ? $('sctl') : $('rctl'), p = $('pvL'); if (p.parentNode !== box) box === $('rctl') ? box.prepend(p) : $('mrL').after(p); put(p.firstElementChild, S?.saved && S.song ? '목소리' : '음량'); }
   const v = songView(), pick = mode === 'song' && !S?.saved && !song; document.body.dataset.song = v ? '1' : pick ? '0' : ''; $('sPick').hidden = !pick; $('sPlay').hidden = !v; const fl = !!v && isFile(v.id); $('mrBox').hidden = !fl; $('yt')?.toggleAttribute('hidden', fl);
   if (pick) {
-    const link = ytId($('sUrl').value), txt = $('sUrl').value.trim(); put($('sGo'), songWait ? '불러오는 중' : txt && !link && !/https?:|www\.|\.com/i.test(txt) ? '유튜브에서 찾기' : '불러오기'); $('sGo').disabled = songWait || !txt; $('sAct').hidden = !songOut || !songMsg || PHONE; $('sTip').hidden = !$('sAct').hidden || !!songMsg && !!songOut; put($('sMsg'), songMsg || '이어폰으로 들으면 반주가 마이크로 들어가지 않습니다');
+    const link = ytId($('sUrl').value), txt = $('sUrl').value.trim(); put($('sGo'), songWait ? '불러오는 중' : !txt && canPaste ? '붙여넣기' : txt && !link && !/https?:|www\.|\.com/i.test(txt) ? '유튜브에서 찾기' : '불러오기'); $('sGo').disabled = songWait || !txt && !canPaste; $('sAct').hidden = !songOut || !songMsg || PHONE; $('sTip').hidden = !$('sAct').hidden || !!songMsg && !!songOut; put($('sMsg'), songMsg || '이어폰으로 들으면 반주가 마이크로 들어가지 않습니다');
     const h = songs.length ? `<h2>최근에 부른 노래</h2><div class="sg_">${songs.map(s => `<div><button data-id="${s.id}" tabindex="-1" aria-hidden="true">${isFile(s.id) ? `<span class="ph">${ic('song')}</span>` : `<img src="${thumbOf(s.id)}" alt="" loading="lazy" referrerpolicy="no-referrer">`}</button><button data-id="${s.id}"><b>${esc(s.t || '제목 없음')}</b></button><button data-del="${s.id}" aria-label="목록에서 지우기">${ic('x')}</button></div>`).join('')}</div>` : ''; if ($('sList')._t !== h) $('sList').innerHTML = $('sList')._t = h;
   }
-  if (!v) return; const old = !!S?.saved; $('mrL').hidden = IOS && !fl; $('keyL').hidden = old; put($('mrT'), fl ? v.t : ''); mrUI(); $('syL').hidden = !old || !S.song.seg.length; $('mrRate').hidden = $('mrNew').hidden = old; put($('mrRate'), `${mrRate}배속`);
+  if (!v) return; const old = !!S?.saved; $('mrL').hidden = IOS && !fl; $('keyL').hidden = $('mrSeek').parentElement.hidden = old; put($('mrT'), fl ? v.t : ''); mrUI(); $('syL').hidden = !old || !S.song.seg.length; $('mrRate').hidden = old; put($('sBarT'), v.t || '노래 부르기'); put($('mrRate'), `${mrRate}배속`);
   const set = (id, x, p, o) => { const e = $(id); e.value = x; e.style.setProperty('--v', p + '%'); put(e.parentElement.querySelector('output'), o); }; set('mrVol', opt.mrVol, opt.mrVol, opt.mrVol + '%'); const y = syncOf(); set('sync', Math.round(y * 100), clamp((y + .5) * 100, 0, 100), y.toFixed(2) + '초'); $('syA').hidden = $('syL').hidden; $('syA').setAttribute('aria-pressed', syncHand() === undefined);
 }
+const canPaste = !!navigator.clipboard?.readText;
+async function pasteUrl() {
+  try { const t = (await navigator.clipboard.readText()).trim(); if (!t) return toast('복사한 링크가 없습니다.', 3000); $('sUrl').value = t.slice(0, 300); songMsg = ''; songUI(); }
+  catch { $('sUrl').focus(); toast(PHONE ? '입력 칸을 길게 눌러서 붙여 넣으세요.' : '입력 칸에 Ctrl+V로 붙여 넣으세요.', 4000); }
+}
 $('sForm').onsubmit = e => {
-  e.preventDefault(); const s = $('sUrl').value.trim(), q = ytId(s); if (!s || songWait) return; if (q) return songOpen(q);
+  e.preventDefault(); const s = $('sUrl').value.trim(), q = ytId(s); if (songWait) return; if (!s) return canPaste && pasteUrl(); if (q) return songOpen(q);
   if (/https?:|www\.|\.com/i.test(s)) { songMsg = /youtu/i.test(s) ? '영상 하나를 연 뒤 그 링크를 복사해서 넣어 주세요.' : '유튜브 링크만 넣을 수 있습니다. 다른 노래는 파일로 열어 주세요.'; return ui(); }
   window.open('https://www.youtube.com/results?search_query=' + encodeURIComponent(s + ' 금영노래방'), '_blank', 'noopener'); songMsg = '영상의 링크를 복사해서 여기에 붙여 넣으세요.'; $('sUrl').value = ''; ui();
 };
 $('sAct').onclick = () => { const v = songOut, w = Math.min(640, screen.availWidth); window.open(`https://www.youtube.com/watch?v=${v.id}${v.at ? `&t=${v.at}s` : ''}`, 'pitchmony-yt', `popup,width=${w},height=${Math.round(w * .8)},left=0,top=0`); setMode('free'); ui(); toast('유튜브에서 노래를 틀고 여기에서 녹음하세요.', 8000); };
 $('sUrl').oninput = () => { songMsg = ''; songUI(); };
-$('sList').onclick = e => { const b = e.target.closest('button'); if (!b || songWait) return; if (b.dataset.del) { songDrop(b.dataset.del); return songUI(); } songOpen(songs.find(s => s.id === b.dataset.id)); };
+$('sList').onclick = e => { const b = e.target.closest('button'); if (!b || songWait) return; if (b.dataset.del) return songForget(b.dataset.del); songOpen(songs.find(s => s.id === b.dataset.id)); };
+async function songForget(id) { const L = songs, f = isFile(id) && await DB.getFile(id).catch(() => null); songDrop(id); songUI(); undo('목록에서 지웠습니다.', async () => { if (f) await DB.file(f); songs = L; store.set('songs', L); }); }
 $('mrVol').oninput = () => { setOpt('mrVol', +$('mrVol').value); yt?.setVolume?.(opt.mrVol); songUI(); };
 function syncSet(v) { // v: 손으로 맞춘 값, 없으면 자동
   const k = S?.song?.dev; if (k === undefined) setOpt('sync', v ?? null); else { const { hand, ...q } = lags[k] || {}; lags[k] = v === undefined ? q : { ...q, hand: v, d: Date.now() }; lagSave(); } syncD = []; syncV = null; songUI();
@@ -136,9 +150,9 @@ const syncHere = () => S?.song?.dev === undefined || S.song.dev === devKey() || 
 $('syA').onclick = () => { const s = S.song, hand = syncHand() !== undefined; if (hand && (s.rt || lags[s.dev]?.x !== undefined || !syncHere())) { syncSet(); return toast('자동으로 맞췄습니다.', 2500); } syncAsk(hand); };
 function syncAsk(hand) {
   const say = t => put($('syT'), t); let live = true;
-  $('ask').innerHTML = `<h2>싱크 자동 맞춤</h2><p id="syT">이어폰을 마이크 가까이에 대고 측정을 누르세요. 2초 동안 소리가 납니다.</p><div class="rows_"><button class="btn pri" data-go>측정</button>${hand ? '<button class="btn" data-guess>측정하지 않고 맞추기</button>' : ''}</div><button class="btn sm" data-close>닫기</button>`;
+  $('ask').innerHTML = `${askHead('싱크 자동 맞춤')}<p id="syT">이어폰을 마이크 가까이에 대고 측정을 누르세요. 2초 동안 소리가 납니다.</p><div class="rows_"><button class="btn pri" data-go>측정</button>${hand ? '<button class="btn" data-guess>측정하지 않고 맞추기</button>' : ''}</div>`;
   $('ask').onclick = async e => {
-    const b = e.target.closest('button'); if (!b) return; if (b.dataset.close !== undefined) return $('dAsk').close(); if (b.dataset.guess !== undefined) { syncSet(); $('dAsk').close(); return toast('자동으로 맞췄습니다.', 2500); }
+    const b = e.target.closest('button'); if (!b) return; if (b.dataset.close !== undefined) return; if (b.dataset.guess !== undefined) { syncSet(); $('dAsk').close(); return toast('자동으로 맞췄습니다.', 2500); }
     b.disabled = true; put(b, '측정 중'); const s = S, v = await lagTest(() => live); if (!live) return; b.disabled = false; put(b, '다시 측정'); if (v === null) return say('소리를 찾지 못했습니다. 이어폰을 마이크에 더 가까이 대고 음량을 조금 올린 뒤 다시 측정하세요.');
     const q = S === s && s?.song; $('dAsk').close(); if (!q) return; if (q.dev !== undefined && q.dev !== devKey()) return toast('다른 장치로 한 녹음이라 그대로 두었습니다. 다음 녹음부터 맞춥니다.', 7000);
     if (q.dev === undefined) { q.lag = ms_(v); songKeep(s); } syncSet(); toast(`측정한 값으로 맞췄습니다. (${syncOf().toFixed(2)}초)`, 3500);
@@ -147,7 +161,7 @@ function syncAsk(hand) {
 }
 const songKeep = s => s.meta && DB.get(s.meta.id).then(d => d && DB.put(s.meta, { ...d, song: s.song })).catch(() => {});
 $('mrRate').onclick = () => { mrRate = mrRate === 1 ? .75 : mrRate === .75 ? .5 : 1; yt?.setPlaybackRate?.(mrRate); songUI(); };
-$('mrNew').onclick = songNew;
+$('mrNew').onclick = () => goBack();
 // 영상을 누르면 키보드가 영상 쪽으로 넘어가므로 돌려받는다. Tab 키로 들어간 경우는 그대로 둔다
 let tabAt = 0; addEventListener('keydown', e => { if (e.code === 'Tab') tabAt = performance.now(); }, true);
 addEventListener('blur', () => setTimeout(() => { const f = $('yt'); if (document.activeElement === f && performance.now() - tabAt > 500) f.blur(); }));

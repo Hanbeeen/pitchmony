@@ -5,6 +5,11 @@
 /* 고른 이름은 굵어져서 넓어진다. 너비를 글자 수로 정해 두면 옆의 것이 밀리지 않는다 */
 .cats button{flex:1 1 2em;min-width:0}.cats [data-cat=warm]{flex-basis:3.2em}.cats [data-cat=vib]{flex-basis:4em}.cats [data-cat=ear]{flex-basis:6.2em}.chips button[aria-pressed=true]{font-weight:500}
 .set .st>*{flex:none}.st .lnk{white-space:nowrap}.st select:disabled{opacity:1;color:var(--dim);background:none;padding:0;text-align:right;text-align-last:right;appearance:none}
+/* 그래프 제목 줄의 파사지오 고르기 */
+.pal{flex:none;font-size:14px;color:var(--mut)}.pas{flex:none}.pas button{height:28px!important;width:52px;flex:none;padding:0;position:relative}.pas button::after{content:"";position:absolute;inset:-6px 0}
+@media(max-width:900px),(max-height:480px){.pal{font-size:13px}#head .pas button{height:26px!important;width:42px;font-size:13px}#head{gap:8px}}
+@media(max-height:480px){body[data-phase=ready] #head:has(.pas) b{display:none}body[data-phase=done] #head :is(.pal,.pas){display:none}}
+.pasR{display:none!important}.pasR .pas button{width:auto;flex:1}
 @media(min-width:901px) and (min-height:481px) and (max-height:660px){.set{--rw:clamp(29px,calc((58dvh - 88px)/7),33px);--tp:46px;--nt:20px}}
 @media(min-width:901px) and (max-width:1200px){.pk{grid-template-columns:minmax(0,1fr) 290px}.set .sg{width:148px}}
 @media(max-width:900px),(max-height:480px){
@@ -19,9 +24,9 @@
 .tr_{grid-template-columns:auto minmax(0,1fr) 300px;gap:12px 28px;align-items:start;padding:0}.tr_>.vs,.tr_>p{grid-column:2/-1}
 .tr_ .big{font-size:56px}.tr_ .big em{display:block;margin-top:8px;font-size:13px;line-height:18px;font-weight:500;font-style:normal;letter-spacing:0;color:var(--mut);white-space:nowrap}
 .tr_ .vs p{display:flex;flex-wrap:wrap;gap:8px 36px;margin-top:8px}.tr_ .vs span{display:grid;align-content:start;font-size:13px;line-height:18px;white-space:nowrap}.tr_ .vs span b{margin:0;font-size:17px;line-height:24px}.tr_ .vs em{font-style:normal;font-size:12px;line-height:16px;color:var(--dim)}
-.rp{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px}.rp button{display:flex;align-items:center;gap:8px;height:32px;padding:0 12px;border-radius:6px;background:var(--ctl);font-size:14px;white-space:nowrap}.rp i{color:var(--mut);font-size:13px}.rp button:hover{background:var(--ctl2)}.rp button[aria-pressed=true]{background:var(--ink);color:var(--inv);font-weight:700}.rp button[aria-pressed=true] i{color:inherit}
+.rp{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px}.rp button{display:flex;align-items:center;gap:8px;height:32px;padding:0 12px;border-radius:6px;background:var(--ctl);font-size:14px;white-space:nowrap}.rp i{color:var(--mut);font-size:13px}@media(hover:hover){.rp button:hover{background:var(--ctl2)}}.rp button[aria-pressed=true]{background:var(--ink);color:var(--inv);font-weight:700}.rp button[aria-pressed=true] i{color:inherit}
 .rc{grid-column:1/3;position:relative;height:clamp(140px,21dvh,190px)}.rc>p{font-size:13px;line-height:20px;color:var(--mut)}.rc canvas{inset:22px 0 0;height:calc(100% - 22px);border-radius:6px;cursor:pointer}
-.rc:has(+.rs:empty){grid-column:1/-1}.rs:empty{display:none}.rs{display:grid;gap:8px;align-content:start}.sp_{display:grid;gap:4px}.sp_ p{font-size:13px;line-height:18px;color:var(--mut)}.sp_ button{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;height:36px;padding:0 12px;border-radius:6px;background:var(--ctl);font-size:14px;text-align:left}.sp_ button:hover{background:var(--ctl2)}.sp_ b{min-width:28px}.sp_ span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sp_ i{color:var(--mut);font-size:13px;white-space:nowrap}.rs .btn{width:100%}
+.rc:has(+.rs:empty){grid-column:1/-1}.rs:empty{display:none}.rs{display:grid;gap:8px;align-content:start}.sp_{display:grid;gap:4px}.sp_ p{font-size:13px;line-height:18px;color:var(--mut)}.sp_ button{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;height:36px;padding:0 12px;border-radius:6px;background:var(--ctl);font-size:14px;text-align:left}@media(hover:hover){.sp_ button:hover{background:var(--ctl2)}}.sp_ b{min-width:28px}.sp_ span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sp_ i{color:var(--mut);font-size:13px;white-space:nowrap}.rs .btn{width:100%}
 @media(max-width:900px),(max-height:480px){
 #pvSw button{height:26px!important}
 .tr_{grid-template-columns:auto minmax(0,1fr);gap:10px 16px}.tr_ .big{font-size:44px}.tr_ .big em{font-size:12px;margin-top:4px}.tr_ .vs>b{font-size:16px!important;line-height:1.35}.tr_ .vs p{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px}.tr_ .vs span{font-size:12px;line-height:16px}.tr_ .vs span b{font-size:15px;line-height:20px;letter-spacing:-.02em}
@@ -29,3 +34,6 @@
 }
 @media(max-width:900px) and (min-height:481px){body[data-panel=pick]:has(.tr_) #panel{max-height:48dvh}}
 @media(max-height:480px){#pvSw button{padding:0 6px}#spec:has(#pvSw:not([hidden])) [data-sw=harm]{display:none}}
+/* 낮은 휴대폰에서는 고르는 동안 그래프가 없으므로 파사지오를 여기에서 고른다 */
+@media(max-width:559px) and (max-height:720px){.pasR{display:flex!important}.set:not(.er){--rw:37px;grid-template-rows:var(--tp) repeat(6,var(--rw)) calc(var(--rw) + var(--nt))}}
+@media(max-width:340px){.st output{min-width:46px}.st .lnk{font-size:12px;margin-right:4px}}

@@ -109,6 +109,9 @@ EXERCISES.push(
 const CATS = [['warm', '목 풀기', [0, 1, 2, 15]], ['hold', '호흡', [6, 7]], ['pitch', '음정', [8, 10, 11, 13, 14, 5]], ['mix', '믹스', [4, 19, 18, 20, 12]], ['vib', '비브라토', [16, 17]], ['ear', '듣고 따라하기', []]];
 const catOf = i => CATS.find(c => c[2].includes(i))?.[0] ?? 'pitch';
 const SYLS = [['아', '아'], ['에', '에'], ['이', '이'], ['오', '오'], ['우', '우'], ['네', '네'], ['구', '구'], ['멈', '멈'], ['하', '하'], ['마메미모무', '마메미모무'], ['음', '허밍 (음)'], ['브르', '립트릴 (브르)']];
+// 파사지오(소리가 바뀌기 쉬운 음)의 대략적인 자리. 보컬 교육 단체 IVA의 값: 남자 D#4~E4, G#4~A4, 여자 G#4~A4, D#5~E5
+const PAS = { m: [[63, 64], [68, 69]], f: [[68, 69], [75, 76]] };
+const pasRoot = (ex, k, reps, dir) => PAS[k][0][1] - exTop(ex) - Math.floor(((ex.routine ? Math.min(reps, 5) : reps) - 1) / 2) * dir; // 반복의 가운데에서 가장 높은 음이 1차 파사지오에 오는 시작 음
 const parts = ex => ex.routine ? ex.routine.map(i => EXERCISES[i]) : [ex];
 const exTop = ex => Math.max(...parts(ex).flatMap(e => e.p.flat()));
 const noteAt = (n, t) => n.m2 === undefined ? n.m : n.m + (n.m2 - n.m) * Math.max(0, Math.min(1, (t - n.t0) / (n.t1 - n.t0)));

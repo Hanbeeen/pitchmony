@@ -33,6 +33,7 @@ ${r('vibrato.js')}
 </script>
 <script id="dn">
 ${r('dn.js')}
+${r('mix.js')}
 </script>
 <script id="tap" type="text/plain">
 ${r('tap.js')}
@@ -53,6 +54,7 @@ ${r('mr.js')}
 ${r('eq.js')}
 ${r('train.js')}
 ${r('app3.js')}
+${r('sheet.js')}
 </script>
 </body>
 </html>

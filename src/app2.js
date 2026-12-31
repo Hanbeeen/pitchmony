@@ -128,7 +128,11 @@ function recStop(say) { // say: 스스로 끝났을 때의 알림
   if (end - r.from < .5 || !r.pcm.length) { ui(); DB.unpart(r.id).catch(() => {}); return toast('너무 짧아서 저장하지 않았습니다.', 3000); }
   const T = Object.assign(newSess('free'), { len: end - r.from, pcm: r.pcm, sr: ctx.sampleRate }, songInfo(r));
   T.samples = S.samples.slice(lower(S.samples, r.from)).map(s => ({ ...s, t: s.t - r.from })); T.spec = S.spec.slice(lower(S.spec, r.from)).map(s => ({ ...s, t: s.t - r.from }));
-  blank(T); ui(); saveTake(T, r.map && r.song.t.slice(0, 60)).then(ok => { if (ok) DB.unpart(r.id).catch(() => {}); if (r.map && ok) toast(typeof say === 'string' ? say : '녹음을 "내 기록"에 저장했습니다.', 10000, ['열기', () => openTake(T)]); else if (!timed() && !rec) openTake(T); });
+  const m = mode; blank(T); if (r.map) songHush(); ui();
+  saveTake(T, r.map && r.song.t.slice(0, 60)).then(ok => { // 녹음을 끝내면 바로 다시 듣는 화면으로 간다. 그 사이에 다른 화면으로 갔으면 알려만 준다
+    if (ok) DB.unpart(r.id).catch(() => {}); if (rec || !ok && S?.saved) return;
+    if (mode === m && !S?.saved && (!r.map || song?.id === r.song.id)) { openTake(T); if (r.map && ok) toast(typeof say === 'string' ? say : '"내 기록"에 저장했습니다.', 3000); } else if (ok) toast('녹음을 "내 기록"에 저장했습니다.', 10000, ['열기', () => openTake(T)]);
+  });
 }
 let takes = [];
 async function saveTake(s, title, at) { // 저장했으면 true
@@ -187,11 +191,6 @@ async function togglePlay() {
   if (s.song?.seg.length && syncG && ytSt === 1 && viewT < s.len - .15) viewT = songT();
   const at = viewT >= s.len - .15 ? 0 : viewT - s.first; player.currentTime = at; if (player.readyState < 1) player.addEventListener('loadedmetadata', () => { if (Math.abs(player.currentTime - at) > .3) player.currentTime = at; }, { once: true }); setPlay(); player.play().catch(() => toast('재생하지 못했습니다. 다시 눌러 주세요.'));
 }
-function mixNext() { // 믹스로 0.4초 넘게 부른 다음 자리로 옮겨 간다. 끝까지 가면 처음부터 다시 찾는다
-  const z = zones(S.samples, 0, 1e9).filter(z => z[2] === 1 && z[1] - z[0] > .4); if (!z.length) return toast('이 녹음에는 믹스로 부른 부분이 없습니다.', 4000);
-  const at = z.find(z => z[0] > viewT + .05) || z[0]; seekTo(at[0] + .02); const s = S.samples[Math.min(lower(S.samples, viewT), S.samples.length - 1)]; if (s.m !== null) { center = s.m; draw(); }
-}
-$('mixNext').onclick = mixNext;
 let rate = 1;
 const RATE = [.5, 1.5]; // 배속은 0.05씩, 음높이는 그대로
 function setRate(r) { rate = Math.round(clamp(r, ...RATE) * 20) / 20; setPlay(); if (S?.song?.seg.length) { yt?.setPlaybackRate?.(segAt(viewT)[3] * rate); syncD = []; syncV = null; } revUI(); }
@@ -212,10 +211,13 @@ $('seek').oninput = () => seekTo(+$('seek').value);
 // 녹음에 나중에 입히는 이펙트. 처음에는 지금 쓰는 설정으로 시작하고, 바꾸면 그 녹음에만 저장된다
 function takeFx() { if (!review() || !S.pcm.length) return null; if (!S.fxs) { S.fxs = { on: true, ...S.meta?.fx }; if (S.fxs.eq === false) S.fxs.comp ??= 0; for (const k of FXK) S.fxs[k] ??= opt[k]; } return S.fxs; }
 const fxNow = () => { const t = takeFx(); return !t ? opt : t.on ? t : NOFX; }, fxAny = o => wetOf(o) > 0 || o.echo > 0 || !!o.eq || o.comp > 0;
+// 이펙트를 꺼도 마지막 값을 기억해 두었다가 다시 켤 때 그대로 돌려놓는다
+const FXOFF = { rvType: 'off', echo: 0, comp: 0 }, FXDEF = { rvType: 'plate', echo: 40, comp: 50 };
+const fxVal = (o, k) => k in FXOFF && o[k] === FXOFF[k] ? o.last?.[k] ?? (opt[k] !== FXOFF[k] ? opt[k] : opt.last?.[k] ?? FXDEF[k]) : o[k], fxTurn = k => { const o = takeFx() || opt; setFxs(k, o[k] === FXOFF[k] ? fxVal(o, k) : FXOFF[k]); };
 let fxT;
-function setFxs(k, v) { const t = takeFx(); if (!t) setOpt(k, v); else { t[k] = v; if (S.meta) { const m = takes.find(q => q.id === S.meta.id) || S.meta; m.fx = S.meta.fx = { ...t }; clearTimeout(fxT); fxT = setTimeout(() => DB.put(m).catch(() => {}), 400); } } setFx(); ui(); }
+function setFxs(k, v) { const t = takeFx(), o = t || opt; if (k in FXOFF && o[k] !== FXOFF[k]) o.last = { ...o.last, [k]: o[k] }; if (!t) setOpt(k, v); else { t[k] = v; if (S.meta) { const m = takes.find(q => q.id === S.meta.id) || S.meta; m.fx = S.meta.fx = { ...t }; clearTimeout(fxT); fxT = setTimeout(() => DB.put(m).catch(() => {}), 400); } } setFx(); ui(); }
 $('takeFx').onclick = () => setFxs('on', !takeFx().on);
-$('save').onclick = () => saveFile();
+$('save').onclick = () => S.song && isFile(S.song.id) && S.song.seg.length ? saveAsk() : saveFile();
 function singLevel(pcm) { const a = []; for (let i = 0; i + 2048 <= pcm.length; i += 2048) { let s = 0; for (let j = i; j < i + 2048; j += 4) s += (pcm[j] / 32768) ** 2; a.push(10 * Math.log10(s / 512 + 1e-12)); } a.sort((x, y) => x - y); const t = a[a.length - 1 - Math.min(Math.floor(a.length * .05), 23)] ?? -26, v = a.filter(x => x > t - 22); return v.length ? mean(v) : -26; } // 노래한 부분의 평균 크기(dB)
 async function wetPcm(pcm, sr, o, up, tell, seg = 60) { // 긴 녹음은 1분씩 나눠 이펙트를 입힌다. 한꺼번에 하면 휴대폰의 메모리가 모자란다. 앞 12초를 겹쳐 돌려서 울림과 컴프레서가 이어지게 한다
   const N = pcm.length + Math.ceil(sr * 2.6), L = sr * seg, X = Math.round(sr * .2), out = new Int16Array(N * 2);
@@ -228,16 +230,30 @@ async function wetPcm(pcm, sr, o, up, tell, seg = 60) { // 긴 녹음은 1분씩
   }
   return out;
 }
-async function saveFile(dry) { // 이펙트를 켜 두었으면 들리는 그대로 저장한다. 원래 소리로도 바로 다시 저장할 수 있다
+async function saveAsk() { // 내 파일로 부른 노래: 반주와 함께 저장할지, 목소리만 저장할지
+  const s = S, f = mrF.get(s.song.id) || (await DB.getFile(s.song.id).catch(() => null))?.f; if (S !== s) return;
+  $('ask').innerHTML = `${askHead('파일로 저장')}<div class="rows_"><button class="btn" data-mix${f ? '' : ' disabled'}>반주와 함께</button><button class="btn" data-dry>목소리만</button></div><p>${f ? '반주와 목소리를 지금 들리는 음량 그대로 합칩니다.' : '노래 파일이 이 기기에서 지워져서 반주를 넣을 수 없습니다.'}</p>`;
+  $('ask').onclick = e => { const b = e.target.closest('.rows_ button'); if (!b) return; $('dAsk').close(); b.dataset.mix !== undefined ? saveFile(false, f) : saveFile(); }; $('dAsk').showModal();
+}
+function mrSegs(s) { // 녹음의 어느 때에 반주의 어디가 들렸는지: [시작, 끝, 시작할 때의 반주 자리, 빠르기]
+  const q = s.song, k = 2 ** ((q.k || 0) / 12), w = r => wob(r / k) * k, y = syncOf(), G = q.seg, o = [];
+  G.forEach((g, i) => { const p = G[i - 1], n = G[i + 1], t0 = p ? g[0] - p[1] < .8 ? (g[0] + p[1]) / 2 + y : g[0] + y - .15 : g[0] < .7 ? 0 : g[0] + y - .3, t1 = n ? n[0] - g[1] < .8 ? (n[0] + g[1]) / 2 + y : g[1] + y + .15 : s.len + 9, v = g[2] + (t0 - y) * g[3] - w(g[3]); o.push(v < 0 ? [t0 - v / g[3], t1, 0, g[3]] : [t0, t1, v, g[3]]); }); return o;
+}
+async function withMr(s, f, voice, vc, tell) { // 반주는 키만큼 높거나 낮게 읽히는 속도로 풀고, 길이는 mix.js가 되돌린다
+  const sr = s.sr, segs = mrSegs(s), rate = Math.round(sr / 2 ** ((s.song.k || 0) / 12)), n = Math.ceil((s.len - s.first + 2.6) * sr), gm = (opt.mrVol / 100) ** 1.5, gv = playVolOf(opt.playVol), end = s.len - s.first;
+  const b = await new OfflineAudioContext(2, 1, rate).decodeAudioData(await f.arrayBuffer()), mr = Array.from({ length: Math.min(2, b.numberOfChannels) }, (_, i) => b.getChannelData(i));
+  return apart({ voice, vc, mr, rate, sr, segs, n, gm, gv, end }, tell);
+}
+async function saveFile(dry, mr) { // 이펙트를 켜 두었으면 들리는 그대로 저장한다. 원래 소리로도 바로 다시 저장할 수 있다
   const s = S, sr = s.sr; let blob; $('save').disabled = true; toast('파일을 만드는 중입니다.', 60000);
   try {
     const pcm = await soundOf(s); toast('파일을 만드는 중입니다.', 60000);
     const o = fxNow(), wet = !dry && fxAny(o), up = gainOf(pcm);
-    if (wet) {
-      blob = wavBlob(await wetPcm(pcm, sr, o, up, k => toast(`파일을 만드는 중입니다. ${k}%`, 60000)), sr, 2);
-    } else blob = wavBlob(pcmUp(pcm, up.g), sr);
-    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = ((s.meta?.name || '녹음') + (dry ? ' (원본)' : '')).replace(/[\\/:*?"<>|]/g, '-') + '.wav'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 20000);
-    wet ? toast('이펙트를 넣어 저장했습니다.', 9000, ['이펙트 없이도 저장', () => saveFile(true)]) : toast('파일로 저장했습니다.', 3000);
+    const say = k => toast(`파일을 만드는 중입니다. ${Math.round(k)}%`, 60000); let v = wet ? await wetPcm(pcm, sr, o, up, k => say(mr ? k / 2 : k)) : pcmUp(pcm, up.g); if (mr) v = await withMr(s, mr, v, wet ? 2 : 1, p => say(50 + p * 50));
+    blob = wavBlob(v, sr, wet || mr ? 2 : 1);
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = ((s.meta?.name || '녹음') + (mr ? ' (반주 포함)' : dry ? ' (원본)' : '')).replace(/[\\/:*?"<>|]/g, '-') + '.wav'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 20000);
+    const yt = s.song && !isFile(s.song.id) ? ' 유튜브 반주는 들어가지 않습니다.' : '';
+    mr ? toast('반주와 함께 저장했습니다.', 3000) : wet ? toast('이펙트를 넣어 저장했습니다.' + yt, 9000, ['이펙트 없이도 저장', () => saveFile(true)]) : toast('파일로 저장했습니다.' + yt, 3000);
   } catch { toast('저장하지 못했습니다. 녹음이 길면 나눠서 저장해 보세요.'); }
   $('save').disabled = false;
 }
@@ -315,6 +331,8 @@ function paint(g, w, h, small) {
   const lane = free && target !== null ? target : free && sung ? cur.n : null, tb = rh * opt.tol / 50;
   if (lane !== null) { g.globalAlpha = target !== null ? .2 : .13; g.fillStyle = sung ? col : C.ink; g.fillRect(KW, y(lane) - tb / 2, w, tb); g.globalAlpha = 1; }
   if (mode === 'ear' && phase === 'ready') { g.fillStyle = C.ink; g.globalAlpha = .06; g.fillRect(KW, y(opt.eHi + .5), w, (opt.eHi - opt.eLo + 1) * rh); g.globalAlpha = 1; } // 문제가 나올 음역
+  const pas = mode === 'train' && !S?.saved && PAS[opt.pas] || [], pasY = ([a, b]) => [Math.max(0, y(b + .5)), Math.min(ph, y(a - .5))];
+  for (const p of pas) { const [a, b] = pasY(p); if (b <= a) continue; g.fillStyle = C.mix; g.globalAlpha = .13; g.fillRect(KW, a, w, b - a); g.globalAlpha = .4; for (const m of [p[0] - .5, p[1] + .5]) if (y(m) > 0 && y(m) < ph) g.fillRect(KW, Math.round(y(m)), w, 1); g.globalAlpha = 1; }
   // 가로선의 위치가 곧 정확한 음 높이
   for (let m = from; m <= to; m++) { const c0 = m % 12 === 0; g.fillStyle = c0 ? C.strong : isBlack(m) ? C.faint : C.line; g.fillRect(KW, Math.round(y(m) - .5), w, 1); }
   if (S) { g.fillStyle = C.faint; for (let s = Math.max(Math.ceil(S.first), Math.ceil(t0)); s < t1; s++) g.fillRect(Math.round(x(s)), 0, 1, ph); }
@@ -323,7 +341,7 @@ function paint(g, w, h, small) {
   if (S) {
     if (rec && free) { const a = Math.max(KW, x(rec.from)); g.fillStyle = C.rec; g.globalAlpha = .07; g.fillRect(a, 0, hx - a, ph); g.globalAlpha = 1; g.fillRect(a, 0, hx - a, 3); }
     if (S.kind === 'ear' && !small) for (const r of S.rounds) for (const [a, b, sing] of [[r.t0, r.t1, 0], [r.s0, r.end, 1]]) if (b > t0 && a < t1) { g.fillStyle = sing ? C.sing : C.hear; g.fillRect(x(a), 0, (b - a) * sc, ph); g.fillStyle = sing ? C.ink : C.muted; g.font = font(13, 700); g.fillText(sing ? '따라 부르기' : '듣기', Math.max(x(a), Math.min(KW, x(b) - 80)) + 8, 15); }
-    for (const c of S.cues) if (c.t1 > t0 && c.t0 < t1 && c.m !== null && (S.kind === 'train' || shown({ rep: c.rep, score: S.rounds[c.rep]?.score }))) { g.strokeStyle = C.dim; g.lineWidth = 1.5; g.setLineDash([3, 5]); g.beginPath(); if (c.v) cueWave(g, c, x, y); else g.roundRect(x(c.t0) + 1, y(c.m) - 7, Math.max(4, (c.t1 - c.t0) * sc - 3), 14, 4); g.stroke(); g.setLineDash([]); }
+    for (const c of S.cues) if (c.t1 > t0 && c.t0 < t1 && c.m !== null && (S.kind === 'train' || shown({ rep: c.rep, score: S.rounds[c.rep]?.score }))) { g.strokeStyle = C.dim; g.lineWidth = 1.5; g.setLineDash([3, 5]); g.beginPath(); if (c.v) cueWave(g, c, x, y); else g.roundRect(x(c.t0) + 1, y(c.m) - 7, Math.max(4, (c.t1 - c.t0) * sc - 3), 14, 4); g.stroke(); g.setLineDash([]); if (w < 620 && phase === 'ready' && mode === 'train' && !c.v && !c.rep) { g.fillStyle = C.muted; g.font = font(13, 500); g.fillText('피아노', x(c.t0) + 3, y(c.m) - 17); } }
     for (const n of S.notes) if (n.t1 > t0 && n.t0 < t1) {
       const a = x(n.t0) + 1, b = x(n.t1) - 2, hide = S.kind === 'ear' && !shown(n);
       if (hide) { const on = cur && cur.t >= n.t0 && cur.t < n.t1; g.fillStyle = on ? C.hideOn : C.hide; g.beginPath(); g.roundRect(a, 30, b - a, ph - 38, 6); g.fill(); continue; } // 높이는 숨기고 언제 부를지만 보여 준다
@@ -354,6 +372,12 @@ function paint(g, w, h, small) {
   }
   g.restore();
   if (small) return;
+  if (pas.length) { // 파사지오의 이름표. 둘 다 화면 밖이면 가까운 쪽이 어느 방향에 있는지 가장자리에 적는다
+    const tag = (t, m, up) => { g.font = font(12, 700); const a = up === undefined ? 0 : 14, W = g.measureText(t).width + a + 12; g.fillStyle = C.stage; g.globalAlpha = .8; g.beginPath(); g.roundRect(KW + 6, m - 9, W, 18, 4); g.fill(); g.globalAlpha = 1; g.fillStyle = C.mix; if (a) arrow(g, KW + 17, m, 8, up); g.fillText(t, KW + 12 + a, m + 1); };
+    const see = pas.map((p, i) => [i, ...pasY(p)]).filter(q => q[2] - q[1] > 8), up = pas[0][0] > center, i = up ? 0 : 1;
+    for (const [i, a, b] of see) tag(`${i + 1}차${phase === 'run' && w < 620 ? '' : ' 파사지오'}`, (a + b) / 2);
+    if (!see.length) tag(`${i + 1}차 파사지오 ${name(pas[i][up ? 0 : 1])}`, up ? 14 : ph - 14, up);
+  }
   // 발성 띠: 음정과 같은 시간축에 흉성·믹스·두성을 색과 글자로 적는다. 색은 오른쪽 "발성" 칸과 같다
   g.fillStyle = C.strip; g.fillRect(0, ph, w, strip); g.font = font(12, 700); g.save(); g.beginPath(); g.rect(KW, ph, w - KW, strip); g.clip();
   if (S) for (const [a, b, z] of zones(S.samples, Math.max(0, lower(S.samples, t0 - 8)), t1)) {

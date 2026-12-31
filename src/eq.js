@@ -1,4 +1,4 @@
-// ---- EQ와 컴프레서 조절 창: 곡선의 점을 드래그하거나 아래 막대로 맞춘다. 뒤에는 지금 들어오는 목소리를 흐리게 그린다 ----
+// ---- EQ 조절 창: 곡선의 점을 드래그하거나 아래 막대로 맞춘다. 뒤에는 지금 들어오는 목소리를 흐리게 그린다 ----
 const EQN = ['저음', '중저음', '중고음', '고음'], EQR = [[60, 400], [200, 1500], [1200, 6000], [5000, 12000]], EQP = [['기본', EQ0], ['또렷하게', [[140, -5], [420, -6], [3600, 8], [9000, 4]]], ['따뜻하게', [[190, 5], [600, 2], [3000, -3], [8000, -5]]], ['밝게', [[150, -4], [500, -2], [4500, 3], [8500, 9]]], ['평평하게', EQ0.map(b => [b[0], 0])]];
 function eqMag(B, f, sr = 48000) { // vox.js의 필터와 같은 식으로 셈한 크기(dB)
   let s = 0; const w = 2 * Math.PI * f / sr, c1 = Math.cos(w), s1 = Math.sin(w), c2 = Math.cos(2 * w), s2 = Math.sin(2 * w);
@@ -13,11 +13,10 @@ const eqOf = () => (takeFx() || opt).eqB, hz = f => f >= 1000 ? (f / 1000).toFix
 let eqHot = -1, eqRaf = 0;
 function eqSet(i, f, dB) { const B = eqOf().map(b => [...b]); if (f !== null) B[i][0] = Math.round(clamp(f, ...EQR[i])); if (dB !== null) B[i][1] = Math.round(clamp(dB, -12, 12) * 2) / 2; const t = takeFx() || opt; if (!t.eq) t.eq = true; setFxs('eqB', B); eqUI(); }
 function eqOpen() {
-  $('ask').innerHTML = `<div class="eq_"><div class="lb"><h2>EQ</h2><button class="sw" id="eqS2" role="switch" aria-label="EQ"><i></i></button></div><div class="eqG"><canvas id="eqC" role="img" aria-label="EQ 곡선"></canvas></div><div class="sg" id="eqPr">${EQP.map(([n], i) => `<button data-p="${i}">${n}</button>`).join('')}</div>
-    ${EQN.map((n, i) => `<label class="sl"><span>${n}<small id="eqF${i}"></small></span><input type="range" class="bi" id="eqV${i}" min="-12" max="12" step="0.5"><output></output></label>`).join('')}
-    <div class="lb cp_"><h2>컴프레서</h2></div><label class="sl"><span>세기</span><input type="range" id="cp2" min="0" max="100"><output></output></label><p class="note">큰 소리는 줄이고 작은 소리는 키워서 음량을 고르게 만듭니다</p><p class="note" id="eqN"></p></div><button class="btn sm" data-close>닫기</button>`;
-  $('ask').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.close !== undefined) return $('dAsk').close(); if (b.id === 'eqS2') { setFxs('eq', !(takeFx() || opt).eq); return eqUI(); } if (b.dataset.p) { const t = takeFx() || opt; t.eq = true; setFxs('eqB', EQP[b.dataset.p][1].map(q => [...q])); eqUI(); } };
-  EQN.forEach((_, i) => { $('eqV' + i).oninput = e => eqSet(i, null, +e.target.value); }); $('cp2').oninput = e => { setFxs('comp', +e.target.value); eqUI(); };
+  $('ask').innerHTML = `${askHead('EQ', '<button class="sw" id="eqS2" role="switch" aria-label="EQ"><i></i></button>')}<div class="eq_"><div class="eqG"><canvas id="eqC" role="img" aria-label="EQ 곡선"></canvas></div><div class="sg" id="eqPr">${EQP.map(([n], i) => `<button data-p="${i}">${n}</button>`).join('')}</div>
+    ${EQN.map((n, i) => `<label class="sl"><span>${n}<small id="eqF${i}"></small></span><input type="range" class="bi" id="eqV${i}" min="-12" max="12" step="0.5"><output></output></label>`).join('')}<p class="note" id="eqN"></p></div>`;
+  $('ask').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.id === 'eqS2') { setFxs('eq', !(takeFx() || opt).eq); return eqUI(); } if (b.dataset.p) { const t = takeFx() || opt; t.eq = true; setFxs('eqB', EQP[b.dataset.p][1].map(q => [...q])); eqUI(); } };
+  EQN.forEach((_, i) => { $('eqV' + i).oninput = e => eqSet(i, null, +e.target.value); });
   const c = $('eqC'), pos = e => { const r = c.getBoundingClientRect(); return [(e.clientX - r.left), (e.clientY - r.top), r.width, r.height]; }, near = (x, y, w, h, d) => { let b = -1; eqOf().forEach(([f, dB], i) => { const q = Math.hypot(xF(f, w) - x, eqY(dB, h) - y); if (q < d) { d = q; b = i; } }); return b; };
   let drag = -1; c.onpointerdown = e => { const [x, y, w, h] = pos(e); drag = near(x, y, w, h, 34); if (drag >= 0) { c.setPointerCapture(e.pointerId); eqHot = drag; } };
   c.onpointermove = e => { const [x, y, w, h] = pos(e); if (drag >= 0) eqSet(drag, bandF(clamp(x / w, 0, 1) * (BN - 1)), (h / 2 - y) / (h / 2 - 12) * 15); else { const n = near(x, y, w, h, 24); c.style.cursor = n >= 0 ? 'grab' : ''; eqHot = n; } };
@@ -28,7 +27,7 @@ const eqY = (dB, h) => h / 2 - dB / 15 * (h / 2 - 12);
 function eqUI() {
   if (!$('eqC')) return; const o = takeFx() || opt; $('eqS2').setAttribute('aria-checked', !!o.eq); $('eqC').parentElement.classList.toggle('off', !o.eq);
   o.eqB.forEach(([f, v], i) => { const e = $('eqV' + i), p = (v + 12) / 24 * 100; e.value = v; e.style.setProperty('--a', Math.min(50, p) + '%'); e.style.setProperty('--b', Math.max(50, p) + '%'); put(e.parentElement.querySelector('output'), dbT(v)); put($('eqF' + i), hz(f)); });
-  document.querySelectorAll('#eqPr button').forEach(b => b.setAttribute('aria-pressed', String(EQP[b.dataset.p][1]) === String(o.eqB))); const c = $('cp2'); c.value = o.comp; c.style.setProperty('--v', o.comp + '%'); put(c.parentElement.querySelector('output'), o.comp ? o.comp + '%' : '끔');
+  document.querySelectorAll('#eqPr button').forEach(b => b.setAttribute('aria-pressed', String(EQP[b.dataset.p][1]) === String(o.eqB)));
   put($('eqN'), !takeFx() && opt.hear === 'fx' ? '"이펙트만"으로 들으면 리버브와 에코 소리에만 적용됩니다' : '');
 }
 function eqPaint() {

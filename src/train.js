@@ -11,8 +11,10 @@ function panelHead() { // 아래 칸의 제목 줄
   if (vh && (mode !== 'train' || phase !== 'ready' || !EXERCISES[opt.ex].vib)) vibStop();
   const p = panelOf(); $('spec').querySelector('h2').textContent = p ? p.t : '주파수'; document.querySelector('[data-sw=harm]').hidden = !!p; $('pvSw').hidden = !aimOn(); $('pvSw').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', (b.dataset.raw === '1') === !!opt.raw)); $('sp').setAttribute('aria-label', p ? p.t : '목소리 주파수');
 }
-function trainHead() { // 그래프 위의 한 줄
-  const e = phase === 'run' && S.cues[S.now ?? 0] ? S.cues[S.now ?? 0].ex : EXERCISES[phase === 'ready' ? opt.ex : S.ex]; return `<b>${e.name}</b><p>${phase === 'run' ? e.tip : phase === 'done' ? '결과' : '점선은 피아노, 막대는 부를 음'}</p>${phase === 'run' && S.cues.length > 1 ? `<i class="sp"></i><span class="cnt">${(S.now ?? 0) + 1} / ${S.cues.length}번째</span>` : ''}`;
+const PASK = [['', '끔'], ['m', '남자'], ['f', '여자']], pasSg = () => `<div class="sg pas" role="group" aria-label="파사지오">${PASK.map(([k, l]) => `<button data-pas="${k}" aria-pressed="${k === opt.pas}">${l}</button>`).join('')}</div>`, pasFit = e => clamp(pasRoot(e, opt.pas, opt.reps, opt.dir), ...LIM.root);
+function trainHead() { // 그래프 위의 한 줄. 부르지 않을 때는 오른쪽에서 파사지오 구간을 켜고 끈다
+  const slim = innerWidth <= 900, warn = !!headWarn(), sw = phase === 'run' || slim && warn ? '' : `<i class="sp"></i><span class="pal">파사지오</span>${pasSg()}`;
+  const e = phase === 'run' && S.cues[S.now ?? 0] ? S.cues[S.now ?? 0].ex : EXERCISES[phase === 'ready' ? opt.ex : S.ex]; return `<b>${e.name}</b>${phase === 'ready' && slim && !warn ? '' : `<p>${phase === 'run' ? e.tip : phase === 'done' ? '결과' : '점선은 피아노, 막대는 부를 음'}</p>`}${sw}${phase === 'run' && S.cues.length > 1 ? `<i class="sp"></i><span class="cnt">${(S.now ?? 0) + 1} / ${S.cues.length}번째</span>` : ''}`;
 }
 // ---- 발성 연습 ----
 let once = null, lagMem = 0; // once: 한 키만 다시 할 때 { ex, base, was 지난 값 }, lagMem: 지난번에 노래가 밀려 들어온 시간
@@ -235,7 +237,7 @@ function pick() {
   if (mode === 'train' && phase === 'ready') {
     const e = EXERCISES[opt.ex];
     el.innerHTML = `<div class="pk"><div>${catBar()}<div class="tiles k3">${CATS.find(c => c[0] === catOf(opt.ex))[2].map(i => [EXERCISES[i], i]).map(([e, i]) => `<button class="tile" data-ex="${i}" aria-pressed="${i === opt.ex}">${exSvg(e)}<b>${e.name}</b>${best(i) < 0 ? '' : `<i>${best(i)}점</i>`}</button>`).join('')}</div></div>
-      <div class="set"><p class="tip"><b>${e.name}</b>${e.tip}</p>${st('시작 음', 'root', name(rootOf(e)), 1, opt.root !== 'auto' && wideRange() ? '<button class="lnk" data-a="fit">내 음역에 맞추기</button>' : '')}${e.vib ? st('목표 속도', 'vr', `초당 ${opt.vr}번`, .5, `<button class="lnk" data-a="vib">${vh ? '멈추기' : '미리 듣기'}</button>`) : st('빠르기', 'bpm', opt.bpm, 5)}${st('반복', 'reps', opt.reps + '번')}<div class="st"><span>반복마다 반음씩</span><div class="sg"><button data-dir="1" aria-pressed="${opt.dir > 0}">올리기</button><button data-dir="-1" aria-pressed="${opt.dir < 0}">내리기</button></div></div>${sayRow(opt.ex)}<div class="two">${sw('guide', '피아노 반주')}<p class="note">스피커로 들으면 피아노 소리도 함께 채점됩니다</p>${sw('rec', '녹음하기')}</div></div></div>`;
+      <div class="set"><p class="tip"><b>${e.name}</b>${e.tip}</p>${st('시작 음', 'root', name(rootOf(e)), 1, opt.pas && rootOf(e) !== pasFit(e) ? '<button class="lnk" data-a="pas">파사지오에 맞추기</button>' : opt.root !== 'auto' && wideRange() ? '<button class="lnk" data-a="fit">내 음역에 맞추기</button>' : '')}<div class="st pasR"><span>파사지오</span>${pasSg()}</div>${e.vib ? st('목표 속도', 'vr', `초당 ${opt.vr}번`, .5, `<button class="lnk" data-a="vib">${vh ? '멈추기' : '미리 듣기'}</button>`) : st('빠르기', 'bpm', opt.bpm, 5)}${st('반복', 'reps', opt.reps + '번')}<div class="st"><span>반복마다 반음씩</span><div class="sg"><button data-dir="1" aria-pressed="${opt.dir > 0}">올리기</button><button data-dir="-1" aria-pressed="${opt.dir < 0}">내리기</button></div></div>${sayRow(opt.ex)}<div class="two">${sw('guide', '피아노 반주')}<p class="note">스피커로 들으면 피아노 소리도 함께 채점됩니다</p>${sw('rec', '녹음하기')}</div></div></div>`;
   } else if (mode === 'ear' && phase === 'ready') {
     const mine = wideRange() ? [['내 음역', clamp(range.lo, LO, HI), clamp(range.hi, LO, HI)]] : [];
     el.innerHTML = `<div class="pk"><div>${catBar()}<div class="tiles k4">${KIND.map(([k, l, p]) => `<button class="tile" data-kind="${k}" aria-pressed="${k === opt.eKind}">${p ? contour(p) : '<svg viewBox="0 0 100 40" preserveAspectRatio="none" fill="none" stroke="currentColor" stroke-width="3.500" stroke-linecap="round"><path vector-effect="non-scaling-stroke" d="M8 34H92M8 22H92M8 8H92"/></svg>'}<b>${l}</b></button>`).join('')}</div>
@@ -267,6 +269,8 @@ $('pick').onclick = e => {
   else if (d.a === 'redo' || d.a === 'full') return redo(d.a === 'full'); else if (d.at) { centerOn(S.notes.filter(n => n.rep === repAt(+d.at))); seekTo(+d.at); return; }
   else if (d.t) { const n = S.notes.filter(n => n.t1 > +d.t); centerOn(n.filter(x => x.rep === n[0].rep)); seekTo(midOf(n[0])); return; }
   else if (d.a === 'fit') { setOpt('root', 'auto'); preview(); }
+  else if (d.pas !== undefined) setOpt('pas', d.pas);
+  else if (d.a === 'pas') { setOpt('root', pasFit(EXERCISES[opt.ex])); preview(); }
   const k = Object.keys(d)[0], v = d[k], foc = !e.detail; ui(); draw();
   if (foc) $('pick').querySelector(`[data-${k}="${v}"]`)?.focus({ preventScroll: true });
 };

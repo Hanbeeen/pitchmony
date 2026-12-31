@@ -155,14 +155,15 @@ function howlWatch() {
     const l = q.map(x => x[2]), lo = Math.min(...l); return b / a < 1.0025 && (lo > -20 || Math.max(...l) - lo < 1.5 && Math.min(...q.map(x => x[3])) > 24);
   };
 }
-// ---- 녹음의 노이즈 제거는 따로 돌린다. 화면이 멈추지 않고, 탭이 가려져도 느려지지 않는다 ----
-const DN = document.getElementById('dn').textContent + ';onmessage=async({data:d})=>{try{const o=await denoise(d.pcm,d.shape,d.amt,p=>postMessage({p}));postMessage({o},[o.buffer])}catch(e){postMessage({e:1})}}';
-function cleanPcm(pcm, shape, amt, tell) {
-  const here = () => denoise(pcm, shape, amt, tell, () => new Promise(r => setTimeout(r)));
+// ---- 녹음의 노이즈 제거와 반주 합치기는 따로 돌린다. 화면이 멈추지 않고, 탭이 가려져도 느려지지 않는다 ----
+const DN = document.getElementById('dn').textContent + ';onmessage=async({data:d})=>{try{const t=p=>postMessage({p}),o=await(d.mr?mixdown(d,t):denoise(d.pcm,d.shape,d.amt,t));postMessage({o},[o.buffer])}catch(e){postMessage({e:1})}}';
+const cleanPcm = (pcm, shape, amt, tell) => apart({ pcm, shape, amt }, tell);
+function apart(d, tell) {
+  const rest = () => new Promise(r => setTimeout(r)), here = () => d.mr ? mixdown(d, tell, rest) : denoise(d.pcm, d.shape, d.amt, tell, rest);
   return new Promise((ok, no) => {
     let w; try { w = new Worker(URL.createObjectURL(new Blob([DN]))); } catch { return here().then(ok, no); }
     w.onmessage = ({ data: d }) => { if ('p' in d) return tell?.(d.p); w.terminate(); d.o ? ok(d.o) : no(new Error('denoise')); };
-    w.onerror = e => { e.preventDefault?.(); w.terminate(); here().then(ok, no); }; w.postMessage({ pcm, shape, amt });
+    w.onerror = e => { e.preventDefault?.(); w.terminate(); here().then(ok, no); }; w.postMessage(d);
   });
 }
 // ---- 녹음 보관함 (이 기기의 브라우저 안에만 저장) ----

@@ -8,7 +8,7 @@ const store = {
   set(k, v) { try { localStorage.setItem('pitch2.' + k, JSON.stringify(v)); } catch {} }
 };
 const EQ0 = [[160, -3], [450, -4], [3200, 5], [9500, 5]]; // EQ의 기본 모양: [주파수, dB]
-const opt = { naming: 'en', tol: 25, a4: 440, sens: 80, mic: '', ex: 0, says: {}, root: 'auto', bpm: 70, reps: 5, dir: 1, vr: 4, guide: false, rec: false, nr: false, nrAmt: 60, eKind: 'mix', eLo: 48, eHi: 64, eLen: 4, eBpm: 80, eShow: false, monVol: 80, rvType: 'plate', rvAmt: 70, echo: 40, eq: true, eqB: EQ0, comp: 50, mrVol: 80, sync: null, playVol: 80, hear: 'fx', harm: true, theme: 'dark' };
+const opt = { naming: 'en', tol: 25, a4: 440, sens: 80, mic: '', ex: 0, says: {}, root: 'auto', pas: '', bpm: 70, reps: 5, dir: 1, vr: 4, guide: false, rec: false, nr: false, nrAmt: 60, eKind: 'mix', eLo: 48, eHi: 64, eLen: 4, eBpm: 80, eShow: false, monVol: 80, rvType: 'plate', rvAmt: 70, echo: 40, eq: true, eqB: EQ0, comp: 50, last: {}, mrVol: 80, sync: null, playVol: 80, hear: 'fx', harm: true, theme: 'dark' };
 { const old = store.get('opt', {}); if ([3, 9].includes(old.ex)) old.ex = 8; if (!old.v3) for (const k of ['gate', 'nr', 'tol', 'rvAmt']) delete old[k]; if (!old.v6) for (const k of ['gate', 'monVol']) delete old[k]; if (!old.v8) delete old.naming; if (!old.v9 && old.bpm === 90) delete old.bpm; if (!old.v11) for (const k of ['monVol', 'rvAmt', 'sens']) delete old[k]; if (old.eq === false && old.comp === undefined) old.comp = 0; if (!old.v12 && old.vr === 6) delete old.vr; Object.assign(opt, old, { v3: true, v6: true, v8: true, v9: true, v11: true, v12: true }); } // 예전 버전에서 기본값이나 뜻이 바뀐 것은 새 기본값으로 시작한다
 const setOpt = (k, v) => { opt[k] = v; store.set('opt', opt); };
 let hist = store.get('hist', []), range = store.get('range', null);
@@ -49,17 +49,23 @@ function theme() {
   document.documentElement.dataset.theme = t; document.querySelector('meta[name=theme-color]').content = C.bg;
 }
 theme();
-// 알림: 언제나 그래프 위의 제목 줄 자리에 뜬다. 그래프와 영상은 가리지 않는다. 창이 열려 있으면 그 창의 제목 줄에 뜬다
+// 알림: PC는 맨 윗줄의 메뉴와 마이크 사이 빈자리, 휴대폰은 화면 맨 위에 뜬다. 창이 열려 있으면 그 창에 넣어야 버튼을 누를 수 있다
 let toastT;
+const toastOff = () => { $('toast').hidden = true; };
 function toast(t, ms = 6000, act) { // act: [버튼 글자, 할 일]
-  $('toastT').textContent = t; const b = $('toastA'); b.hidden = !act; if (act) { b.textContent = act[0]; b.onclick = () => { $('toast').hidden = true; act[1](); }; } $('toast').hidden = false; toastAt(); clearTimeout(toastT); toastT = setTimeout(() => $('toast').hidden = true, ms); }
+  $('toastT').textContent = t; const b = $('toastA'); b.hidden = !act; if (act) { b.textContent = act[0]; b.onclick = () => { toastOff(); act[1](); }; } $('toast').hidden = false; toastAt(); clearTimeout(toastT); toastT = setTimeout(toastOff, ms); }
 function toastAt() {
-  const e = $('toast'); if (e.hidden) return; const d = document.querySelector('dialog[open]'), host = d || document.body, seen = x => x && x.getClientRects().length; if (e.parentNode !== host) host.append(e);
-  const r = (d || [$('head'), $('sTop'), $('pick')].find(seen) || document.body).getBoundingClientRect(), slim = innerWidth <= 900 || innerHeight <= 480, sp = !d && slim && seen($('spec')) && $('spec').getBoundingClientRect(), p = d ? [0, 0] : slim ? [4, 0] : [8, 4];
-  e.style.cssText = `left:${r.left + p[0]}px;top:${Math.max(0, r.top) + p[1]}px;width:${(sp && Math.abs(sp.top - r.top) < 9 ? sp.right - r.left : r.width) - 2 * p[0]}px;min-height:36px`; // 눕힌 휴대폰에서는 주파수의 제목 줄까지 쓴다
-  if (d) e.style.top = Math.max(2, r.top - e.offsetHeight - 8) + 'px'; // 창의 닫기 버튼을 가리지 않게 창 바로 위에 띄운다
-  const s = !d && $('snd').classList.contains('open') && $('snd').getBoundingClientRect(); if (s && s.left < 9 && r.top + 44 > s.top) e.style.top = Math.max(2, s.top - e.offsetHeight - 8) + 'px'; // 아래에서 올라온 소리 설정도 가리지 않게
+  const e = $('toast'); if (e.hidden) return; const d = document.querySelector('dialog[open]'), host = d || document.body; if (e.parentNode !== host) host.append(e);
+  const put_ = (x, y, w, fix) => { e.style.cssText = `left:0;top:${y};max-width:${w}px;${fix ? `width:${w}px` : 'width:max-content'}`; const W = e.offsetWidth; e.style.left = clamp(x - W / 2, 8, Math.max(8, innerWidth - W - 8)) + 'px'; };
+  if (innerWidth <= 900 || innerHeight <= 480) { // 눕힌 휴대폰에서는 옆에 열린 창이나 닫기 버튼을 가리지 않게 남은 왼쪽에, "뒤로"가 맨 위에 있으면 그 오른쪽에 띄운다
+    const s = !d && [$('snd'), $('reg')].find(x => x.classList.contains('open') && getComputedStyle(x).position === 'fixed'), c = d?.querySelector('[data-close]')?.getBoundingClientRect(), R = s && s.offsetLeft > 240 ? s.offsetLeft : c && c.top < 56 && innerHeight <= 480 ? c.left : innerWidth;
+    const k = !d && !s && [...document.querySelectorAll('.bk')].map(q => q.getBoundingClientRect()).find(q => q.width && q.top < 44), L = k ? k.right : 0; put_((L + R) / 2, 'calc(var(--sat) + 3px)', Math.min(480, R - L - 16), true); return;
+  }
+  const a = document.querySelector('#nav [data-mode=song]').getBoundingClientRect(), b = [...document.querySelectorAll('#nav .t')].find(x => x.getClientRects().length).getBoundingClientRect(), x = (a.right + b.left) / 2, mid = (a.top + a.bottom) / 2;
+  put_(x, '0', Math.max(200, b.left - a.right - 24)); if (e.offsetHeight > 44) put_(x, '0', 560); // 두 줄로도 빈자리에 안 들어가면 메뉴 바로 아래에 띄운다
+  const low = e.offsetWidth > b.left - a.right - 16; e.style.top = Math.round(low ? a.bottom + 4 : mid - e.offsetHeight / 2) + 'px';
 }
+{ let y = null; $('toast').addEventListener('touchstart', e => y = e.touches[0].clientY, { passive: true }); $('toast').addEventListener('touchmove', e => { if (y !== null && y - e.touches[0].clientY > 14) { y = null; toastOff(); } }, { passive: true }); } // 휴대폰에서는 위로 밀어도 닫힌다
 addEventListener('resize', toastAt);
 
 // ---- 소리 내기 ----
@@ -77,7 +83,7 @@ function audio() {
 }
 // 전화나 다른 앱 때문에 소리 장치가 멈추면 돌아올 때까지 계속 다시 켠다. 멈춘 동안은 녹음 시간도 멈춘다
 let asleepN = 0;
-function wakeUp() { if (stream && ctx.state !== 'running' && document.visibilityState === 'visible') { ctx.resume().catch(() => {}); if (++asleepN === 3 && rec) toast('녹음이 잠깐 멈췄습니다. 화면을 누르면 계속됩니다.', 60000, ['계속 녹음', audio]); } else if (asleepN) { if (asleepN > 2 && rec) toast('계속 녹음합니다.', 2500); asleepN = 0; } }
+function wakeUp() { if (stream && ctx.state !== 'running' && document.visibilityState === 'visible') { ctx.resume().catch(() => {}); if (++asleepN === 3 && rec) toast('녹음이 잠깐 멈췄습니다.', 60000, ['계속 녹음', audio]); } else if (asleepN) { if (asleepN > 2 && rec) toast('계속 녹음합니다.', 2500); asleepN = 0; } }
 setInterval(wakeUp, 1000);
 // 피아노: 실제 그랜드 피아노(Yamaha C5) 녹음. 세 반음마다 하나씩 있는 소리를 가장 가까운 음으로 조금만 옮겨 쓴다
 const PN = ['C', 'Ds', 'Fs', 'A'], keys_ = new Map();
