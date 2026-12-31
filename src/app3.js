@@ -198,7 +198,7 @@ function ui() {
   glideBar(() => ['A', 'B', 'C'].forEach((k, i) => { const e = $('b' + k), q = B[i]; e.hidden = !q; if (!q) return; const t = q[0] + q[1]; if (e._t !== t) { e._t = t; e.innerHTML = `${ic(q[0])}<span>${q[1]}</span>`; } e.className = 'btn ' + (q[3] || ''); e.toggleAttribute('data-shot', q[0] === 'shot'); }));
   if (pip?.btn) pip.btn.textContent = B[1][1]; recTime();
   const asleep = stream && ctx.state !== 'running'; $('intro').hidden = !(!timed() && !S?.saved && (!stream || asleep) && !S?.samples.length); $('intro').innerHTML = asleep ? LOGO + '<b>화면을 누르면 시작합니다</b>' : LOGO + (mode === 'song' ? '<b>재생을 누르면 마이크가 켜집니다</b><span>소리는 이 기기 밖으로 나가지 않습니다.</span>' : '<b>마이크를 켜고 노래해 보세요</b><span>소리는 이 기기 밖으로 나가지 않습니다.</span>');
-  $('rev').hidden = !rv; if (rv) { const p = S.pcm.length > 0; seekUI(); revUI(); $('rctl').hidden = !p && !!timed(); for (const k of ['pvL', 'rateL', 'save', 'takeNr', 'takeFx']) $(k).hidden = !p; $('rplay').hidden = !p || !!S.saved; $('rplay').innerHTML = `${ic(playing() ? 'pause' : 'play')}${playing() ? '일시정지' : '재생'}`; $('takeNr').setAttribute('aria-pressed', !!S.nr); $('noPcm').hidden = p || timed(); $('recNext').hidden = p || !timed(); $('rno').hidden = p; $('recNext').setAttribute('aria-checked', !!opt.rec); }
+  $('rev').hidden = !rv; if (rv) { const p = S.pcm.length > 0; seekUI(); revUI(); $('rctl').hidden = !p; for (const k of ['pvL', 'rateL', 'save', 'takeNr', 'takeFx']) $(k).hidden = !p; $('rplay').hidden = !p || !!S.saved; $('rplay').innerHTML = `${ic(playing() ? 'pause' : 'play')}${playing() ? '일시정지' : '재생'}`; $('takeNr').setAttribute('aria-pressed', !!S.nr); $('noPcm').hidden = p || timed(); $('recNext').hidden = p || !timed(); $('rno').hidden = p; $('recNext').setAttribute('aria-checked', !!opt.rec); }
   panelHead(); navUI();
   head(); readout(); $('calO').hidden = !stream || !myRef(); $('calO').setAttribute('aria-checked', !!vref());
   $('tgt').hidden = target === null; if (target !== null) $('tgt').innerHTML = `목표 ${name(target)}${ic('x')}`;
@@ -219,7 +219,7 @@ function toMode(m) { if (m === 'train' && timed()) return; setMode(m === 'train'
 for (const k of 'ABC') $('b' + k).onclick = () => barDo(k);
 $('micT').onclick = $('micB').onclick = async () => { if (stream) micOff(); else await openMic(); };
 // PC에서 창이 그리 높지 않으면 소리 설정을 하나씩 펼친다. 접힌 줄에는 지금 값을 적는다. 모두 펼쳐 두는 곳에서 이름을 누르면 전처럼 켜고 끈다
-const foldQ = matchMedia('(min-width:901px) and (min-height:835px) and (max-height:1159px)'), folding = () => foldQ.matches && !takeFx();
+const foldQ = matchMedia('(min-width:901px) and (min-height:835px) and (max-height:1199px)'), folding = () => foldQ.matches && !takeFx();
 function foldUI() {
   const f = folding(), on = [['리버브', opt.rvType !== 'off'], ['에코', opt.echo > 0], ['EQ', opt.eq], ['컴프레서', opt.comp > 0]].filter(q => q[1]).map(q => q[0]);
   const say = { mon: monOn ? opt.monVol + '%' : '', fx: on.join(', ') || '모두 꺼짐', nr: nrOn() ? opt.nrAmt + '%' : '' };

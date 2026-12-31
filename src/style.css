@@ -39,7 +39,7 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.75;str
 /* 고른 표시는 버튼의 바탕이 아니라 ::before에 그린다. 그래야 옆 버튼으로 미끄러질 수 있다(motion.js) */
 .sg,#nav{isolation:isolate}.sg button,#nav [data-mode]{position:relative;isolation:isolate;z-index:1}:is(.sg button,#nav [data-mode])[aria-pressed=true]::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:6px;background:var(--seg)}
 .sl{display:grid;grid-template-columns:32px minmax(0,1fr) 40px;align-items:center;gap:8px;color:var(--mut);font-size:14px;height:32px}
-.sl output{text-align:right;color:var(--ink)}
+.sl output{text-align:right;color:var(--ink);white-space:nowrap}
 .sl.off,.sg.off{opacity:.4}body:not([data-prac="1"]) .vt{display:none!important}
 .note{color:var(--dim);font-size:13px;line-height:1.45;text-wrap:pretty}.note:empty{display:none}
 input[type=range]{appearance:none;-webkit-appearance:none;background:none;height:32px;margin:0;width:100%;cursor:pointer;touch-action:none}
@@ -66,8 +66,9 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:0;border-radiu
 canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
 #rev{padding:4px 12px 8px;border-top:1px solid var(--line)}#rev>div{display:flex;align-items:center;gap:8px}.r1{height:36px}.r2{min-height:40px}
 #rev #seek{flex:1;min-width:40px}#rplay{min-width:92px}#rev .btn{height:32px}
+@media(min-width:901px){#rev:has(>#rno:not([hidden])){display:flex;align-items:center;gap:16px;padding:4px 16px 4px 12px}#rev:has(>#rno:not([hidden]))>.r1{flex:1;min-width:0}} /* 녹음하지 않았으면 재생 위치와 안내를 한 줄에 둔다 */
 #rtime,#noPcm{color:var(--mut);font-size:14px;white-space:nowrap}#recNext{font-size:14px;white-space:nowrap}
-#pvL{flex:0 1 220px;min-width:0;grid-template-columns:auto minmax(0,1fr) 38px}#pvL>span{white-space:nowrap}.stp{display:flex;align-items:center;gap:2px;margin-left:12px}.stp button{height:32px;width:32px;display:grid;place-items:center;background:var(--ctl);border-radius:6px}@media(hover:hover){.stp button:hover:not(:disabled){background:var(--ctl2)}}.stp #rate{width:84px;background:none;font-size:14px;font-weight:700}.acts{display:flex;gap:6px}
+#pvL{flex:0 1 220px;min-width:0;grid-template-columns:auto minmax(0,1fr) 40px}#pvL>span{white-space:nowrap}.stp{display:flex;align-items:center;gap:2px;margin-left:12px}.stp button{height:32px;width:32px;display:grid;place-items:center;background:var(--ctl);border-radius:6px}@media(hover:hover){.stp button:hover:not(:disabled){background:var(--ctl2)}}.stp #rate{width:84px;background:none;font-size:14px;font-weight:700}.acts{display:flex;gap:6px}
 /* 알림: 자리는 app1.js의 toastAt이 정한다(PC는 맨 윗줄의 빈자리, 휴대폰은 화면 맨 위) */
 #toast{position:fixed;display:flex;align-items:center;gap:4px;background:var(--ctl2);color:var(--ink);border-radius:8px;padding:0 2px 0 14px;min-height:36px;z-index:40;font-size:14px;line-height:18px}@media(prefers-reduced-motion:no-preference){#toast{animation:tin .18s ease-out}@keyframes tin{from{opacity:0;translate:0 -8px}}}
 #toastT{flex:1;min-width:0;padding:3px 0;text-wrap:pretty;word-break:keep-all}#toast button{width:36px;height:32px;display:grid;place-items:center;flex:none;color:var(--mut)}@media(hover:hover){#toast button:hover{color:var(--ink)}}#toast #toastA{width:auto;height:28px;padding:0 12px;border-radius:6px;background:var(--ink);color:var(--inv);font-weight:700;white-space:nowrap}#toastX svg.i{width:16px;height:16px}
@@ -110,11 +111,11 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
 #head .lnk{flex:none}#head:has(#warnB) b{overflow:hidden;text-overflow:ellipsis}
 /* 이펙트: 모두 같은 모양의 한 줄. 이름, 세기, 켜고 끄기 */
 #snd .grp{display:grid;gap:4px}.hd{font-size:15px;font-weight:700}
-.fx{display:grid;grid-template-columns:62px minmax(0,1fr) 38px 40px;align-items:center;gap:8px;min-height:40px;font-size:14px}.fx>span{white-space:nowrap;line-height:18px}.fx small{display:block;font-size:12px;line-height:15px;color:var(--dim)}.fx output{text-align:right;color:var(--ink)}
+.fx{display:grid;grid-template-columns:62px minmax(0,1fr) 40px 40px;align-items:center;gap:8px;min-height:40px;font-size:14px}.fx>span{white-space:nowrap;line-height:18px}.fx small{display:block;font-size:12px;line-height:15px;color:var(--dim)}.fx output{text-align:right;color:var(--ink);white-space:nowrap}
 .fx.off>:not(.sw,span),.fx.off>span{opacity:.45}#fxG>:is(.fx,.sg)+.fx{border-top:1px solid var(--line)}#rvType{margin-bottom:6px}#rvN{margin:0 0 6px;font-size:13px;line-height:18px;color:var(--mut);text-align:center}#rvN.off{opacity:.4}
 .eqb{grid-column:2/4;display:flex;align-items:center;justify-content:space-between;height:30px;padding:0 10px;border-radius:6px;background:var(--ctl)}@media(hover:hover){.eqb:hover{background:var(--ctl2)}}.eqb i{color:var(--mut)}
-@media(max-width:900px){#takeFx{display:none}} /* 휴대폰에서는 아래의 이펙트 버튼 하나로 연다 */
-body:not([data-take="1"]) .tk,body[data-take="1"] .nt{display:none!important}.dimfx #fxG>:not(#fxSw){opacity:.4;pointer-events:none}.lb{display:flex;align-items:center;justify-content:space-between;min-height:32px}.lb .lnk{font-weight:500;font-size:14px}#snd .lb:has(.sw){gap:14px}#snd .lb:has(.sw)>span{margin-right:auto}#snd .sl{grid-template-columns:62px minmax(0,1fr) 38px}#snd .sl>span{color:var(--ink)}#nrBtn:disabled{opacity:1;text-decoration:none;color:var(--ink)}
+@media(max-width:900px),(min-height:835px){#takeFx{display:none}} /* 휴대폰에서는 아래의 이펙트 버튼 하나로 열고, 높은 창에서는 오른쪽에 같은 스위치가 있다 */
+body:not([data-take="1"]) .tk,body[data-take="1"] .nt{display:none!important}.dimfx #fxG>:not(#fxSw){opacity:.4;pointer-events:none}.lb{display:flex;align-items:center;justify-content:space-between;min-height:32px}.lb .lnk{font-weight:500;font-size:14px}#snd .lb:has(.sw){gap:14px}#snd .lb:has(.sw)>span{margin-right:auto}#snd .sl{grid-template-columns:62px minmax(0,1fr) 40px}#snd .sl>span{color:var(--ink)}#nrBtn:disabled{opacity:1;text-decoration:none;color:var(--ink)}
 .vw{justify-content:space-between}.vw i{font-style:normal;font-weight:500;width:18px;text-align:center;color:var(--ink);opacity:.3}.vw i.on{font-weight:700}
 .cal{display:grid;justify-items:center;gap:12px;width:100%}.cs{display:grid;grid-template-columns:repeat(14,1fr);gap:4px;width:100%;max-width:400px}
 .cs button{grid-column:span 2;height:36px;border-radius:6px;background:var(--ctl);color:var(--mut);font-size:15px;white-space:nowrap}.cs button:nth-child(n+8){grid-column:span 7}.cs button:disabled{opacity:1}.cs .ok{color:var(--done)}.cs .on{box-shadow:inset 0 0 0 2px var(--ink);color:var(--ink);font-weight:700}
@@ -280,9 +281,10 @@ dialog{padding-right:16px}#hist{padding-right:16px}#dHist{scrollbar-gutter:auto;
 @media(min-width:901px) and (min-height:835px){
 #side{overflow:hidden;scrollbar-gutter:auto}#side>.card{margin-right:8px}#snd{flex:1 1 0;min-height:0;overflow:auto;scrollbar-gutter:stable}
 #sndB{display:flex;flex-direction:column;flex:1 0 auto;background:var(--card);border-radius:12px;overflow:clip}#side #sndB>.card{padding:8px 16px 12px}#sndB>.card+.card{border-top:1px solid var(--line);border-radius:0}body[data-take="1"] #fxG{border-top:0}
+#side #fxG .fx{min-height:clamp(46px,calc(46px + (100dvh - 952px)/20),50px)}#side #fxG #rvType{margin:2px 0 6px}#side #fxG #rvN{margin-bottom:6px}
 }
 /* 다 펼치면 넘치는 높이에서는 하나씩 펼친다. 이름을 누르면 열리고 닫힌다 */
-@media(min-width:901px) and (min-height:835px) and (max-height:1159px){
+@media(min-width:901px) and (min-height:835px) and (max-height:1199px){
 body:not([data-take="1"]) .ft{cursor:pointer}body:not([data-take="1"]) .ft svg.i{display:block}body:not([data-take="1"]) .open .ft svg.i{rotate:180deg}body:not([data-take="1"]) .card:not(.open) .ft output{display:block}
 body:not([data-take="1"]) #side #sndB>.card{padding:3px 16px 10px}body:not([data-take="1"]) #side #sndB>.card:not(.open,.shut){padding:3px 16px}body:not([data-take="1"]) #sndB .lb{min-height:40px}body:not([data-take="1"]) #fxG{gap:0}
 @media(hover:hover){body:not([data-take="1"]) .ft:hover svg.i{color:var(--ink)}}
@@ -294,7 +296,7 @@ body:not([data-take="1"]) #sndB>.card:not(.open,.shut)>:not(.lb),body:not([data-
 /* 남는 자리만큼 현재 음과 발성을 크게 보여 준다 */
 :root{--x:clamp(0px,calc((100dvh - 600px)/130),2px)}.nn{height:calc(66px + var(--x)*14)}.rr{height:calc(36px + var(--x)*10)}#rName{font-size:calc(22px + var(--x)*4)}.why{row-gap:calc(var(--x)*10)}
 #side #reg{flex:1 0 auto;display:flex;flex-direction:column}#reg .why{flex:1;align-content:space-evenly}
-#side #snd{display:none;position:fixed;z-index:5;right:316px;bottom:8px;width:324px;max-height:calc(100dvh - 16px);overflow:auto;padding:8px;border-radius:16px;background:var(--bg);box-shadow:0 0 0 1px var(--line),0 12px 40px var(--sh)}#snd>header{align-items:center;justify-content:space-between;padding:0 4px 0 12px}#snd h2{font-size:16px}#side #snd.open{display:flex}body:has(#snd.open) #shade{display:block}#side #snd .card{padding:8px 16px 10px}#snd #fxG{gap:0}#fxG #rvN{margin-bottom:2px}
+#side #snd{display:none;position:fixed;z-index:5;right:316px;bottom:8px;width:324px;max-height:calc(100dvh - 16px);overflow:auto;scrollbar-gutter:stable;padding:8px 0 8px 8px;border-radius:16px;background:var(--bg);box-shadow:0 0 0 1px var(--line),0 12px 40px var(--sh)}#snd>header{align-items:center;justify-content:space-between;padding:0 4px 0 12px}#snd h2{font-size:16px}#side #snd.open{display:flex}body:has(#snd.open) #shade{display:block}#side #snd .card{padding:8px 16px 10px}#snd #fxG{gap:0}#side #fxG .fx{min-height:clamp(40px,calc(40px + (100dvh - 640px)/7),50px)}#fxG #rvN{margin-bottom:clamp(2px,calc((100dvh - 640px)/10),10px)}
 }
 /* 낮은 창의 설정 창 */
 @media(min-width:901px) and (min-height:481px) and (max-height:820px){dialog{max-height:94dvh;padding-top:14px;padding-bottom:16px}#dSet{width:min(680px,94vw)}#dSet .f{min-height:clamp(38px,calc((100dvh - 420px)/7),52px)}#dSet .f .sg button,#dSet .f .btn.sm,#dSet .f select{height:30px}.keys{margin-top:8px;font-size:13px;gap:4px 14px}.cred{margin-top:10px;padding-top:8px;font-size:12px}}
