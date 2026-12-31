@@ -55,7 +55,9 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.75;str
 .sw[aria-checked=true] i{background:var(--ink)}.sw[aria-checked=true] i::after{transform:translateX(16px);background:var(--knob)}
 .sg{display:flex;gap:2px;padding:2px;background:var(--bg);border-radius:8px}
 .sg button{flex:1;height:32px;padding:0 6px;border-radius:6px;color:var(--mut);font-size:14px;white-space:nowrap}
-#rvType button{flex:1 0 auto}@media(hover:hover){.sg button:hover{color:var(--ink)}}.sg button[aria-pressed=true]{background:var(--seg);color:var(--ink);font-weight:700}
+#rvType button{flex:1 0 auto}@media(hover:hover){.sg button:hover{color:var(--ink)}}.sg button[aria-pressed=true]{color:var(--ink);font-weight:700;z-index:0}
+/* 고른 표시는 버튼의 바탕이 아니라 ::before에 그린다. 그래야 옆 버튼으로 미끄러질 수 있다(motion.js) */
+.sg,#nav{isolation:isolate}.sg button,#nav [data-mode]{position:relative;isolation:isolate;z-index:1}:is(.sg button,#nav [data-mode])[aria-pressed=true]::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:6px;background:var(--seg)}
 .sl{display:grid;grid-template-columns:32px minmax(0,1fr) 40px;align-items:center;gap:8px;color:var(--mut);font-size:14px;height:32px}
 .sl output{text-align:right;color:var(--ink)}
 .sl.off,.sg.off{opacity:.4}body:not([data-prac="1"]) .vt{display:none!important}
@@ -71,7 +73,7 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:0;border-radiu
 #nav{grid-area:nav;display:flex;align-items:center;gap:4px;margin:0 -8px;padding:0 8px}
 #nav button{display:flex;align-items:center;gap:8px;height:40px;padding:0 14px;border-radius:8px;color:var(--mut);white-space:nowrap}
 @media(hover:hover){#nav button:hover{color:var(--ink)}}.wm{display:block;height:29px;width:auto;color:var(--ink);overflow:visible}#brand{display:none;padding:3px 18px 0 10px;flex:none}@media(min-width:1100px){#brand{display:block}}
-#nav [data-mode][aria-pressed=true]{background:var(--raise);color:var(--ink);font-weight:700}
+#nav [data-mode][aria-pressed=true]{color:var(--ink);font-weight:700;z-index:0}#nav [data-mode][aria-pressed=true]::before{border-radius:8px;background:var(--raise)}
 #nav .t{padding:0 12px;font-size:14px}#nav .t[aria-pressed=true]{color:var(--ink);background:var(--ctl)}
 #recN{min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--ctl2);color:var(--ink);font-size:12px;line-height:20px;text-align:center}
 #lvl{width:44px;height:4px;border-radius:2px;background:var(--track);overflow:hidden}#lvl i{display:block;height:100%;background:var(--mut);transform-origin:left;transform:scaleX(0)}
@@ -197,7 +199,7 @@ dialog>header,.ask>header{display:flex;align-items:center;justify-content:space-
 .keys{color:var(--mut);font-size:14px;margin-top:12px;display:flex;flex-wrap:wrap;gap:8px 16px}
 kbd{font:inherit;font-size:13px;color:var(--ink);background:var(--ctl);border-radius:4px;padding:2px 7px;margin-right:6px}
 .cred{color:var(--dim);font-size:13px;margin-top:16px;padding-top:12px;border-top:1px solid var(--line)}.cred a{color:inherit}
-#dHist{width:min(620px,94vw);height:min(640px,86dvh);overflow:hidden}#dHist[open]{display:flex;flex-direction:column}#dHist>:not(#hist){flex:none}#hist{flex:1;min-height:0;overflow:auto;margin:12px -24px 0;padding:0 24px;scrollbar-width:thin;scrollbar-color:var(--track) transparent}
+#dHist{width:min(620px,94vw);height:min(640px,86dvh);overflow:hidden}#dHist{flex-direction:column}#dHist[open]{display:flex}#dHist>:not(#hist){flex:none}#hist{flex:1;min-height:0;overflow:auto;margin:12px -24px 0;padding:0 24px;scrollbar-width:thin;scrollbar-color:var(--track) transparent}
 .empty{color:var(--mut);padding:48px 16px;text-align:center;text-wrap:balance}
 .take{display:grid;grid-template-columns:minmax(0,1fr) 120px auto;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}.take:first-child{border:0}.take>:not(:last-child){cursor:pointer}
 .take input{width:100%;background:none;border:0;border-radius:4px;padding:2px 6px;margin-left:-6px;font-weight:700;text-overflow:ellipsis;user-select:text;-webkit-user-select:text}@media(hover:hover){.take input:hover{background:var(--ctl)}}.take input:focus{background:var(--ctl);outline:0}
@@ -229,7 +231,7 @@ body[data-panel=pick] #panel{padding:4px 12px 12px;max-height:64dvh}
 #bar{margin:0;gap:6px}#bar .btn{flex:1;min-width:0!important;height:60px;flex-direction:column;gap:3px;font-size:12px;line-height:14px;padding:0 4px}#bar #bB{flex:1.5;font-size:13px}
 #nav{border-top:1px solid var(--line);margin:0 -6px;padding:0 0 var(--sab);gap:0;align-items:stretch}#nav .sp,#nav #pip,#nav #micT{display:none}
 #nav button,#nav .t{flex:1;height:56px;flex-direction:column;gap:3px;padding:0;justify-content:center;font-size:12px;line-height:14px;border-radius:0;position:relative}#nav .t span{display:block}
-#nav [data-mode][aria-pressed=true]{background:none;box-shadow:inset 0 2px 0 var(--ink)}#recN{position:absolute;top:4px;left:calc(50% + 8px);min-width:16px;height:16px;line-height:16px;padding:0 4px;font-size:11px}
+#nav [data-mode][aria-pressed=true]::before{inset:0 0 auto;height:2px;border-radius:0;background:var(--ink)}#recN{position:absolute;top:4px;left:calc(50% + 8px);min-width:16px;height:16px;line-height:16px;padding:0 4px;font-size:11px}
 #snd{display:none;position:fixed;z-index:5;left:0;right:0;bottom:0;border-radius:16px 16px 0 0;background:var(--bg);padding:0 8px calc(12px + var(--sab));max-height:92dvh;overflow:auto;box-shadow:0 -1px 0 var(--line)}#snd.open{display:flex}#sndT{margin-right:auto!important}#sndPlay{background:var(--raise);min-width:104px;margin-right:6px}#snd>header{padding:0 8px;min-height:40px;display:flex;align-items:center;justify-content:space-between}#snd h2{font-size:18px;margin:0}#side #snd .card{padding:8px 16px 12px}.hd{font-size:16px}
 .fx{grid-template-columns:72px minmax(0,1fr) 42px 44px;min-height:54px;font-size:15px;gap:10px}.fx small{font-size:13px;line-height:17px}.fx .sw i{width:44px;height:26px;border-radius:13px}.fx .sw i::after{width:20px;height:20px}.fx .sw[aria-checked=true] i::after{transform:translateX(18px)}.eqb{height:40px;font-size:15px}#snd .sl{grid-template-columns:72px minmax(0,1fr) 42px;gap:10px;font-size:15px}
 body:has(#snd.open,#reg.open) #shade{display:block}body:has(#snd.open) #shade{background:var(--shade)}
@@ -257,7 +259,6 @@ body[data-song="0"]{grid-template:minmax(0,1fr) calc(56px + var(--sab)) / minmax
 dialog{margin:auto auto 0;width:min(640px,100%)!important;max-width:100%;max-height:92dvh;border-radius:16px 16px 0 0;padding:0 16px calc(20px + var(--sab))}#dHist{height:88dvh}
 dialog::before,#snd::before,#reg.open::before{content:"";display:block;flex:none;width:36px;height:4px;border-radius:2px;background:var(--track);margin:8px auto 4px}#snd::before{margin-bottom:-4px}#reg.open{padding-top:0!important}
 }
-@media(max-width:900px) and (min-height:481px) and (prefers-reduced-motion:no-preference){dialog[open],#snd.open,#reg.open{animation:up .2s cubic-bezier(.2,.8,.3,1)}@keyframes up{from{translate:0 56px}}}
 @media(max-width:900px) and (hover:hover) and (pointer:fine){dialog::before,#snd::before,#reg.open::before{background:none!important}} /* 마우스로는 끌 수 없으니 손잡이를 보이지 않는다 */
 @media(max-width:900px) and (max-height:700px){#side #snd .card{padding:3px 16px 6px}.fx{min-height:40px}.fx small,#nrNote{display:none}#snd .sg button{height:36px}#rvType{margin-bottom:0}#rvN{line-height:16px;margin:0}}
 @media(max-width:900px) and (max-height:600px){body:not([data-panel=pick]) #panel{height:24dvh}#head p{display:none}}
@@ -273,13 +274,12 @@ body[data-panel=pick]{grid-template:minmax(0,1fr) / 56px minmax(0,.8fr) minmax(0
 #panel,body:not([data-panel=pick]) #panel,body[data-panel=pick] #panel{height:auto;max-height:none}
 body[data-song="1"]{grid-template:auto minmax(0,1fr) / 56px minmax(0,1fr) minmax(0,1.1fr) 92px!important;grid-template-areas:"nav song stage bar" "nav panel stage bar"!important;padding:6px!important}body[data-song="1"] :is(#now,#reg:not(.open)){display:none}
 body[data-song="1"] #ytBox{min-height:0;height:200px;width:100%;aspect-ratio:auto}body[data-song="0"]{grid-template:minmax(0,1fr) / 56px minmax(0,1fr)!important;grid-template-areas:"nav song"!important}
-#nav{flex-direction:column;border:0;margin:-6px 0;padding:0}#nav button,#nav .t{flex:1;height:auto}#nav [data-mode][aria-pressed=true]{box-shadow:inset 2px 0 0 var(--ink)}
+#nav{flex-direction:column;border:0;margin:-6px 0;padding:0}#nav button,#nav .t{flex:1;height:auto}#nav [data-mode][aria-pressed=true]::before{inset:0 auto 0 0;width:2px;height:auto}
 #bar{flex-direction:column}#bar .btn,#bar #bB{width:100%;flex:1;max-height:84px}
 #head p{display:none}
 body:has(#reg.open) #now{grid-column:auto}#snd,#reg.open{left:auto;width:min(420px,100%);top:0;border-radius:0!important}
 }
 @media(max-height:480px) and (max-width:740px){#spec h2{display:none}}
-@media(prefers-reduced-motion:no-preference){.btn,.tile,.sg button,.sw i::after{transition:background-color .12s,transform .15s,color .12s}.f1 b{transition:left .08s linear}.zb i:first-child{transition:width .08s linear}.cr i{transition:transform .08s linear}}
 
 dialog{scrollbar-width:thin;scrollbar-color:var(--track) transparent}
 @media(max-width:559px) and (max-height:720px){body[data-rev="1"]:not([data-phase=done]) #panel{height:20dvh!important}}
@@ -304,9 +304,9 @@ dialog{padding-right:16px}#hist{padding-right:16px}#dHist{scrollbar-gutter:auto;
 /* 다 펼치면 넘치는 높이에서는 하나씩 펼친다. 이름을 누르면 열리고 닫힌다 */
 @media(min-width:901px) and (min-height:835px) and (max-height:1159px){
 body:not([data-take="1"]) .ft{cursor:pointer}body:not([data-take="1"]) .ft svg.i{display:block}body:not([data-take="1"]) .open .ft svg.i{rotate:180deg}body:not([data-take="1"]) .card:not(.open) .ft output{display:block}
-body:not([data-take="1"]) #side #sndB>.card{padding:3px 16px 10px}body:not([data-take="1"]) #side #sndB>.card:not(.open){padding:3px 16px}body:not([data-take="1"]) #sndB .lb{min-height:40px}body:not([data-take="1"]) #fxG{gap:0}body:not([data-take="1"]) #fxG #rvN{margin-bottom:2px}
+body:not([data-take="1"]) #side #sndB>.card{padding:3px 16px 10px}body:not([data-take="1"]) #side #sndB>.card:not(.open,.shut){padding:3px 16px}body:not([data-take="1"]) #sndB .lb{min-height:40px}body:not([data-take="1"]) #fxG{gap:0}
 @media(hover:hover){body:not([data-take="1"]) .ft:hover svg.i{color:var(--ink)}}
-body:not([data-take="1"]) #sndB>.card:not(.open)>:not(.lb),body:not([data-take="1"]) #sndB>.card:not(.open) .lnk{display:none}
+body:not([data-take="1"]) #sndB>.card:not(.open,.shut)>:not(.lb),body:not([data-take="1"]) #sndB>.card:not(.open) .lnk{display:none}
 }
 /* 낮은 창에서는 소리 설정을 아래의 버튼으로 연다. 현재 음과 발성을 가리지 않게 그 왼쪽에 띄운다 */
 @media(min-width:901px) and (min-height:481px) and (max-height:834px){
@@ -361,6 +361,43 @@ body:not([data-take="1"]) #sndB>.card:not(.open)>:not(.lb),body:not([data-take="
 /* 낮은 휴대폰에서는 고르는 동안 그래프가 없으므로 파사지오를 여기에서 고른다 */
 @media(max-width:559px) and (max-height:720px){.pasR{display:flex!important}.set:not(.er){--rw:37px;grid-template-rows:var(--tp) repeat(6,var(--rw)) calc(var(--rw) + var(--nt))}}
 @media(max-width:340px){.st output{min-width:46px}.st .lnk{font-size:12px;margin-right:4px}}
+/* 움직임: 색 .14초, 나타나기 .2초, 자리 옮기기 .22초 안팎, 이동은 8px 안팎. 기기에서 동작 줄이기를 켜면 모두 꺼진다 */
+:root{--ez:cubic-bezier(.2,.8,.2,1)}
+@media(prefers-reduced-motion:no-preference){
+@keyframes in{from{opacity:0;translate:0 8px}}@keyframes fade{from{opacity:0}}@keyframes out{to{opacity:0}}@keyframes up{from{translate:0 100%}}
+:is(.btn,.tile,.tile b,.sg button,.chips button,.st>button,.eqb,.chip,.shot button,.lnk,.bk,#nav button,.sw i,.sw i::after,.tg i,.tg i::after){transition:background-color .14s,color .14s,opacity .14s,transform .15s}
+:is(.fx>*,.sl,.sg){transition:opacity .16s}.ft svg.i{transition:rotate .24s var(--ez),color .14s}
+.f1 b{transition:left .08s linear}.zb i:first-child{transition:width .08s linear}.cr i{transition:transform .08s linear}
+/* 키를 바꾸는 중: 새 키로 들리기 시작하면 멈춘다 */
+:is(#key,#keyNow).wait{animation:wait .5s .25s ease-in-out infinite alternate}@keyframes wait{to{opacity:.35}}
+/* 새로 나온 것 */
+:is(.pk>div>:not(.cats),.pk>.set,.res,#rev,#spec,#sPick>*,#sPlay,body[data-song="1"] #stage){animation:in .2s var(--ez)}
+:is(.tip,#tgt,.shot,#bar){animation:fade .2s}
+/* 알림과 첫 화면은 사라질 때도 부드럽게 */
+#toast,#intro{transition:opacity .16s,display .16s allow-discrete}:is(#toast,#intro)[hidden]{opacity:0;pointer-events:none}
+/* 창 */
+dialog[open]{animation:in .2s var(--ez)}dialog[open]::backdrop{animation:fade .2s}
+@supports(overlay:auto){/* 닫히는 동안 맨 위에 남아 있을 수 있는 브라우저에서만 사라지는 모습을 보여 준다 */
+dialog{transition:opacity .16s,translate .16s,display .16s allow-discrete,overlay .16s allow-discrete}dialog::backdrop{transition:opacity .16s,display .16s allow-discrete,overlay .16s allow-discrete}
+dialog:not([open]){opacity:0;translate:0 8px;pointer-events:none}dialog:not([open])::backdrop{opacity:0}
+}
+#shade{opacity:0;pointer-events:none;transition:background-color .2s,opacity .2s,display .2s allow-discrete}body:has(#snd.open,#reg.open) #shade{opacity:1;pointer-events:auto;animation:fade .2s}
+}
+@media(prefers-reduced-motion:no-preference) and (min-width:901px) and (min-height:835px){
+#sndB>.card>:not(.lb){animation:fade .24s}#sndB .ft output,#sndB .lb .lnk{animation:fade .24s}#sndB>.shut>:not(.lb){animation:out .12s forwards}
+}
+@media(prefers-reduced-motion:no-preference) and (min-width:901px) and (min-height:481px) and (max-height:834px){
+#side #snd.open{animation:in .2s var(--ez)}#side #snd{transition:opacity .16s,translate .16s,display .16s allow-discrete}#side #snd:not(.open){opacity:0;translate:0 8px}
+}
+/* 휴대폰에서는 아래에서 올라오고 아래로 내려간다 */
+@media(prefers-reduced-motion:no-preference) and (max-width:900px) and (min-height:481px){
+dialog[open],#snd.open,#reg.open{animation:up .22s var(--ez)}#snd{transition:translate .2s ease-in,display .2s allow-discrete}#snd:not(.open){translate:0 100%}
+@supports(overlay:auto){dialog{transition:translate .2s ease-in,display .2s allow-discrete,overlay .2s allow-discrete}dialog:not([open]){opacity:1;translate:0 100%}}
+}
+/* 눕힌 휴대폰에서는 오른쪽에서 들어온다 */
+@media(prefers-reduced-motion:no-preference) and (max-height:480px){
+@keyframes side{from{opacity:0;translate:32px 0}}#snd.open,#reg.open{animation:side .2s var(--ez)}#side #snd{transition:opacity .16s,translate .16s,display .16s allow-discrete}#side #snd:not(.open){opacity:0;translate:32px 0}
+}
 </style>
 </head>
 <body>
@@ -1583,6 +1620,43 @@ registerProcessor('vox', Vox);
 })(typeof module === 'object' ? module.exports : window);
 </script>
 <script>
+// ---- 움직임: 누른 것이 어디로 갔는지 눈으로 따라갈 수 있을 만큼만 짧게 움직인다. 실시간으로 읽는 값에는 넣지 않는다 ----
+const calmQ = matchMedia('(prefers-reduced-motion: reduce)'), EASE = 'cubic-bezier(.2,.8,.2,1)';
+const move = (e, frames, ms = 220, more) => calmQ.matches || !e.getClientRects().length ? null : e.animate(frames, { duration: ms, easing: EASE, ...more });
+// 여럿 중 하나를 고르는 버튼: 고른 표시가 이전 버튼에서 새 버튼으로 미끄러진다. 어디에서 바뀌든 여기에서 한꺼번에 처리한다
+new MutationObserver(rs => {
+  const G = new Map();
+  for (const { target: b, oldValue: v } of rs) { const now = b.getAttribute('aria-pressed'), g = v !== null && v !== now && b.closest('.sg, #nav'); if (!g) continue; const q = G.get(g) || {}; q[now === 'true' ? 'to' : 'from'] ??= b; G.set(g, q); }
+  for (const { from, to } of G.values()) if (from && to) { const a = from.getBoundingClientRect(), b = to.getBoundingClientRect(); if (a.width && b.width) move(to, [{ translate: `${a.x - b.x}px ${a.y - b.y}px`, width: a.width + 'px' }, { translate: '0 0', width: b.width + 'px' }], 220, { pseudoElement: '::before' }); }
+}).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['aria-pressed'], attributeOldValue: true });
+// 바뀐 곳만 고친다. 통째로 다시 만들면 색이나 자리가 이어지지 않고 끊긴다. data-c가 같으면 같은 것으로 본다
+function patch(el, html) { const t = document.createElement('template'); t.innerHTML = html; patchIn(el, t.content); }
+function patchIn(a, b) {
+  const old = [...a.childNodes], key = n => n.dataset?.c, K = new Map(old.filter(key).map(n => [key(n), n])), free = old.filter(n => !key(n)); let i = 0;
+  const list = [...b.childNodes].map(n => { const k = key(n), o = k ? K.get(k) : free[i]; if (!o || o.nodeName !== n.nodeName || n.nodeName === 'SELECT' && !o.isEqualNode(n)) return [n]; if (!k) i++; return [o, n]; });
+  const keep = new Set(list.map(q => q[0])); for (const n of old) if (!keep.has(n)) n.remove();
+  list.forEach(([o, n], p) => {
+    if (a.childNodes[p] !== o) a.insertBefore(o, a.childNodes[p] || null); if (!n || o.isEqualNode(n)) return; if (o.nodeType !== 1) { o.data = n.data; return; }
+    if (o.matches('canvas, #rng')) return; // 그림은 따로 그린다
+    for (const q of [...o.attributes]) if (!n.hasAttribute(q.name)) o.removeAttribute(q.name); for (const q of n.attributes) if (o.getAttribute(q.name) !== q.value) o.setAttribute(q.name, q.value); patchIn(o, n);
+  });
+}
+// 목록: 하나를 지우거나 되돌리면 나머지가 새 자리로 미끄러진다
+function glide(box, sel, change) {
+  const at = () => new Map([...box.querySelectorAll(sel)].map(e => [e, e.getBoundingClientRect()])), was = at(); change(); if (!was.size) return;
+  for (const [e, b] of at()) { const a = was.get(e); if (!a) move(e, [{ opacity: 0 }, {}]); else if (a.width && (a.x !== b.x || a.y !== b.y)) move(e, [{ translate: `${a.x - b.x}px ${a.y - b.y}px` }, { translate: '0 0' }]); }
+}
+// 펼치고 접기: 두 칸의 높이가 함께 바뀌어서 이름이 어디로 옮겨 갔는지 보인다. change가 .open을 바꾼다
+function fold(cards, change, done) {
+  const from = cards.map(e => e.offsetHeight), was = cards.map(e => e.classList.contains('open')); cards.forEach(e => { e._fold?.cancel(); e._fold = null; e.classList.remove('shut'); });
+  change(); const to = cards.map(e => e.offsetHeight); let last = null;
+  cards.forEach((e, i) => {
+    if (from[i] === to[i] || getComputedStyle(e).flexGrow > 0) return; const a = e._fold = move(e, [{ height: from[i] + 'px', overflow: 'clip' }, { height: to[i] + 'px', overflow: 'clip' }], 240); if (!a) return;
+    if (was[i] && !e.classList.contains('open')) e.classList.add('shut'); last = a; a.onfinish = () => { e._fold = null; e.classList.remove('shut'); };
+  });
+  last ? last.finished.then(done, () => {}) : done();
+}
+const crossFade = f => calmQ.matches || !document.startViewTransition ? f() : document.startViewTransition(f).ready.catch(() => {}); // 화면 전체의 색이 바뀔 때
 const $ = id => document.getElementById(id), clamp = (x, a, b) => Math.max(a, Math.min(b, x)), ic = n => `<svg class="i"><use href="#i-${n}"/></svg>`;
 const KO = ['도','도#','레','레#','미','파','파#','솔','솔#','라','라#','시'], EN = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
 const LO = 36, HI = 84, KEEP = 600, LAG = .045; // KEEP: 그래프를 남겨 두는 시간(초), LAG: 분석 구간의 중심이 현재보다 늦은 만큼
@@ -1640,7 +1714,7 @@ const toastOff = () => { $('toast').hidden = true; };
 function toast(t, ms = 6000, act) { // act: [버튼 글자, 할 일]
   $('toastT').textContent = t; const b = $('toastA'); b.hidden = !act; if (act) { b.textContent = act[0]; b.onclick = () => { toastOff(); act[1](); }; } $('toast').hidden = false; toastAt(); clearTimeout(toastT); toastT = setTimeout(toastOff, ms); }
 function toastAt() {
-  const e = $('toast'); if (e.hidden) return; const d = document.querySelector('dialog[open]'), host = d || document.body; if (e.parentNode !== host) host.append(e);
+  const e = $('toast'); if (e.hidden) return; const d = document.querySelector('dialog[open]'), host = d || document.body; if (e.parentNode !== host) host.append(e); d?.getAnimations().forEach(a => a.animationName && a.finish()); // 창이 움직이는 동안에는 알림의 자리가 창을 따라 밀리므로 창을 먼저 제자리에 둔다
   const put_ = (x, y, w, fix) => { e.style.cssText = `left:0;top:${y};max-width:${w}px;${fix ? `width:${w}px` : 'width:max-content'}`; const W = e.offsetWidth; e.style.left = clamp(x - W / 2, 8, Math.max(8, innerWidth - W - 8)) + 'px'; };
   if (innerWidth <= 900 || innerHeight <= 480) { // 눕힌 휴대폰에서는 옆에 열린 창이나 닫기 버튼을 가리지 않게 남은 왼쪽에, "뒤로"가 맨 위에 있으면 그 오른쪽에 띄운다
     const s = !d && [$('snd'), $('reg')].find(x => x.classList.contains('open') && getComputedStyle(x).position === 'fixed'), c = d?.querySelector('[data-close]')?.getBoundingClientRect(), R = s && s.offsetLeft > 240 ? s.offsetLeft : c && c.top < 56 && innerHeight <= 480 ? c.left : innerWidth;
@@ -2425,7 +2499,7 @@ function shoot() {
 let hotShot = null;
 $('shots').onpointerover = e => { hotShot = +e.target.closest('.shot')?.firstElementChild.dataset.id || null; draw(); }; $('shots').onpointerleave = () => { hotShot = null; draw(); };
 function shotUI() {
-  $('shots').innerHTML = timed() ? '' : shots.map(s => `<span class="shot" style="--c:${headCol(s.h)}"><button data-id="${s.id}" aria-pressed="${s.on}" title="${s.on ? '숨기기' : '겹쳐 보기'}"><i></i>${name(s.m)}${s.h === null ? '' : `<em>${HN[headK(s.h)]}</em>`}</button><button data-del="${s.id}" aria-label="지우기">${ic('x')}</button></span>`).join('');
+  patch($('shots'), timed() ? '' : shots.map(s => `<span class="shot" data-c="${s.id}" style="--c:${headCol(s.h)}"><button data-id="${s.id}" aria-pressed="${s.on}" title="${s.on ? '숨기기' : '겹쳐 보기'}"><i></i>${name(s.m)}${s.h === null ? '' : `<em>${HN[headK(s.h)]}</em>`}</button><button data-del="${s.id}" aria-label="지우기">${ic('x')}</button></span>`).join(''));
 }
 $('shots').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.del) shots = shots.filter(s => s.id !== +b.dataset.del); else { const s = shots.find(s => s.id === +b.dataset.id); s.on = !s.on; } shotUI(); draw(); };
 
@@ -3125,22 +3199,22 @@ function pick() {
   const el = $('pick');
   if (mode === 'train' && phase === 'ready') {
     const e = EXERCISES[opt.ex];
-    el.innerHTML = `<div class="pk"><div>${catBar()}<div class="tiles k3">${CATS.find(c => c[0] === catOf(opt.ex))[2].map(i => [EXERCISES[i], i]).map(([e, i]) => `<button class="tile" data-ex="${i}" aria-pressed="${i === opt.ex}">${exSvg(e)}<b>${e.name}</b>${best(i) < 0 ? '' : `<i>${best(i)}점</i>`}</button>`).join('')}</div></div>
-      <div class="set"><p class="tip"><b>${e.name}</b>${e.tip}</p>${st('시작 음', 'root', name(rootOf(e)), 1, opt.pas && rootOf(e) !== pasFit(e) ? '<button class="lnk" data-a="pas">파사지오에 맞추기</button>' : opt.root !== 'auto' && wideRange() ? '<button class="lnk" data-a="fit">내 음역에 맞추기</button>' : '')}<div class="st pasR"><span>파사지오</span>${pasSg()}</div>${e.vib ? st('목표 속도', 'vr', `초당 ${opt.vr}번`, .5, `<button class="lnk" data-a="vib">${vh ? '멈추기' : '속도 들어 보기'}</button>`) : st('빠르기', 'bpm', opt.bpm, 5)}${st('반복', 'reps', opt.reps + '번')}<div class="st"><span>반복마다 반음씩</span><div class="sg"><button data-dir="1" aria-pressed="${opt.dir > 0}">올리기</button><button data-dir="-1" aria-pressed="${opt.dir < 0}">내리기</button></div></div>${sayRow(opt.ex)}<div class="two">${sw('guide', '피아노 반주')}<p class="note">스피커로 들으면 피아노 소리도 함께 채점됩니다</p>${sw('rec', '녹음하기')}</div></div></div>`;
+    patch(el, `<div class="pk" data-c="pk"><div>${catBar()}<div class="tiles k3" data-c="${catOf(opt.ex)}">${CATS.find(c => c[0] === catOf(opt.ex))[2].map(i => [EXERCISES[i], i]).map(([e, i]) => `<button class="tile" data-ex="${i}" aria-pressed="${i === opt.ex}">${exSvg(e)}<b>${e.name}</b>${best(i) < 0 ? '' : `<i>${best(i)}점</i>`}</button>`).join('')}</div></div>
+      <div class="set" data-c="${catOf(opt.ex)}"><p class="tip" data-c="t${opt.ex}"><b>${e.name}</b>${e.tip}</p>${st('시작 음', 'root', name(rootOf(e)), 1, opt.pas && rootOf(e) !== pasFit(e) ? '<button class="lnk" data-a="pas">파사지오에 맞추기</button>' : opt.root !== 'auto' && wideRange() ? '<button class="lnk" data-a="fit">내 음역에 맞추기</button>' : '')}<div class="st pasR"><span>파사지오</span>${pasSg()}</div>${e.vib ? st('목표 속도', 'vr', `초당 ${opt.vr}번`, .5, `<button class="lnk" data-a="vib">${vh ? '멈추기' : '속도 들어 보기'}</button>`) : st('빠르기', 'bpm', opt.bpm, 5)}${st('반복', 'reps', opt.reps + '번')}<div class="st"><span>반복마다 반음씩</span><div class="sg"><button data-dir="1" aria-pressed="${opt.dir > 0}">올리기</button><button data-dir="-1" aria-pressed="${opt.dir < 0}">내리기</button></div></div>${sayRow(opt.ex)}<div class="two">${sw('guide', '피아노 반주')}<p class="note">스피커로 들으면 피아노 소리도 함께 채점됩니다</p>${sw('rec', '녹음하기')}</div></div></div>`);
   } else if (mode === 'ear' && phase === 'ready') {
     const mine = wideRange() ? [['내 음역', clamp(range.lo, LO, HI), clamp(range.hi, LO, HI)]] : [];
-    el.innerHTML = `<div class="pk"><div>${catBar()}<div class="tiles k4">${KIND.map(([k, l, p]) => `<button class="tile" data-kind="${k}" aria-pressed="${k === opt.eKind}">${p ? contour(p) : '<svg viewBox="0 0 100 40" preserveAspectRatio="none" fill="none" stroke="currentColor" stroke-width="3.500" stroke-linecap="round"><path vector-effect="non-scaling-stroke" d="M8 34H92M8 22H92M8 8H92"/></svg>'}<b>${l}</b></button>`).join('')}</div>
+    patch(el, `<div class="pk" data-c="pk"><div>${catBar()}<div class="tiles k4" data-c="ear">${KIND.map(([k, l, p]) => `<button class="tile" data-kind="${k}" aria-pressed="${k === opt.eKind}">${p ? contour(p) : '<svg viewBox="0 0 100 40" preserveAspectRatio="none" fill="none" stroke="currentColor" stroke-width="3.500" stroke-linecap="round"><path vector-effect="non-scaling-stroke" d="M8 34H92M8 22H92M8 8H92"/></svg>'}<b>${l}</b></button>`).join('')}</div>
       <p class="cap">음역 <span>양 끝을 드래그해서 바꾸세요</span></p><svg id="rng" role="group" aria-label="음역"></svg><div class="chips">${[...mine, ...VOICES].map(([l, a, b]) => `<button data-rg="${a},${b}" aria-pressed="${a === opt.eLo && b === opt.eHi}">${l}</button>`).join('')}</div></div>
-      <div class="set er"><p class="tip"><b>${KIND.find(q => q[0] === opt.eKind)[1]}</b>80점 미만이면 한 번 더 부릅니다</p>${st('음 개수', 'eLen', opt.eLen + '개')}${st('빠르기', 'eBpm', opt.eBpm, 5)}<div class="two">${sw('eShow', '정답 보기')}${sw('rec', '녹음하기')}</div></div></div>`;
+      <div class="set er" data-c="ear"><p class="tip" data-c="t${opt.eKind}"><b>${KIND.find(q => q[0] === opt.eKind)[1]}</b>80점 미만이면 한 번 더 부릅니다</p>${st('음 개수', 'eLen', opt.eLen + '개')}${st('빠르기', 'eBpm', opt.eBpm, 5)}<div class="two">${sw('eShow', '정답 보기')}${sw('rec', '녹음하기')}</div></div></div>`);
     rangeUI();
   } else if (mode === 'train') {
     const done = S.notes.filter(n => n.score !== undefined), ex = EXERCISES[S.ex], z = S.stat, p = S.prev;
-    el.innerHTML = `<div class="res tr_"><div class="big">${S.total}<small>점</small>${p ? `<em>지난번 ${p.s}점</em>` : ''}</div>${aimUI(z, done, p)}
+    patch(el, `<div class="res tr_" data-c="tr"><div class="big">${S.total}<small>점</small>${p ? `<em>지난번 ${p.s}점</em>` : ''}</div>${aimUI(z, done, p)}
       ${S.reps.length > 1 ? `<div class="rp">${(ex.routine ? S.reps.filter((q, i, a) => !i || S.cues[a[i - 1].r].ex !== S.cues[q.r].ex).map((q, i) => ({ ...q, s: z.rows[i][2] })) : S.reps).map(q => `<button data-t="${q.t}" data-r="${q.r}" aria-pressed="false">${ex.routine ? S.cues[q.r].ex.name : name(S.cues[q.r].base)}<i>${q.s}</i></button>`).join('')}</div>` : ''}
-      <div class="rc"><p id="rcT"></p><canvas id="rcv" role="img" aria-label="부른 결과"></canvas></div><div class="rs">${spotUI(z)}${S.late > .12 ? `<p class="note">노래가 ${S.late.toFixed(1)}초 늦게 들어와서 그만큼 당겨서 채점했습니다.</p>` : ''}${redoUI()}</div></div>`; paintRes();
+      <div class="rc"><p id="rcT"></p><canvas id="rcv" role="img" aria-label="부른 결과"></canvas></div><div class="rs">${spotUI(z)}${S.late > .12 ? `<p class="note">노래가 ${S.late.toFixed(1)}초 늦게 들어와서 그만큼 당겨서 채점했습니다.</p>` : ''}${redoUI()}</div></div>`); paintRes();
   } else if (mode === 'ear') {
-    el.innerHTML = `<div class="res"><div class="big">${S.total}<small>점</small></div>${verdict(scored().flatMap(r => r.notes), 1)}
-      <div class="tiles">${scored().map(r => `<button class="tile" data-t="${r.s0}">${contour(r.p.m, i => r.notes[i].score >= 70 ? C.ok : r.notes[i].dev === null ? C.dim : r.notes[i].dev > 0 ? C.hi : C.lo, r.p.d)}<b>${phraseName(r.p).replace(' 멜로디', '')}</b><i style="color:inherit">${r.score}점</i></button>`).join('')}</div></div>`;
+    patch(el, `<div class="res" data-c="er"><div class="big">${S.total}<small>점</small></div>${verdict(scored().flatMap(r => r.notes), 1)}
+      <div class="tiles">${scored().map(r => `<button class="tile" data-t="${r.s0}">${contour(r.p.m, i => r.notes[i].score >= 70 ? C.ok : r.notes[i].dev === null ? C.dim : r.notes[i].dev > 0 ? C.hi : C.lo, r.p.d)}<b>${phraseName(r.p).replace(' 멜로디', '')}</b><i style="color:inherit">${r.score}점</i></button>`).join('')}</div></div>`);
   }
 }
 const LIM = { bpm: [50, 160], vr: [1.5, 8], reps: [1, 12], eLen: [3, 8], eBpm: [50, 140], root: [LO, HI - 12] };
@@ -3222,9 +3296,9 @@ const lineSvg = a => { const v = a.filter(x => x !== null); if (!v.length) retur
 function histUI() {
   document.querySelectorAll('#hTab button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === tab));
   const ks = [...new Set(hist.map(h => h.k))].filter(k => k === 'ear' || EXERCISES[k]);
-  $('hist').innerHTML = tab === 'rec' ? takesErr && !takes.length ? '<p class="empty">녹음 목록을 읽지 못했습니다.<br>새로고침해 주세요.</p>' : takes.length ? takes.map(t => `<div class="take" data-id="${t.id}"><div><input value="${esc(t.name)}" aria-label="녹음 이름" maxlength="60" enterkeyhint="done"><small>${t.name.includes(day(t.d)) ? '' : day(t.d) + ' · '}${mmss(t.len)}${t.lo ? ' · ' + span(t) : ''}${t.reg ? ` · 믹스 ${t.reg[1]}%` : ''}${t.total !== undefined ? ` · ${t.total}점` : ''}</small></div>${lineSvg(t.line || []) || '<i></i>'}<div><button class="btn sm" data-a="open">열기</button><button class="btn sm" data-a="del">삭제</button></div></div>`).join('') : '<p class="empty">아직 녹음이 없습니다.<br>이 기기 안에만 저장됩니다.</p>'
+  glide($('hist'), '.take', () => patch($('hist'), tab === 'rec' ? takesErr && !takes.length ? '<p class="empty">녹음 목록을 읽지 못했습니다.<br>새로고침해 주세요.</p>' : takes.length ? takes.map(t => `<div class="take" data-c="${t.id}" data-id="${t.id}"><div><input value="${esc(t.name)}" aria-label="녹음 이름" maxlength="60" enterkeyhint="done"><small>${t.name.includes(day(t.d)) ? '' : day(t.d) + ' · '}${mmss(t.len)}${t.lo ? ' · ' + span(t) : ''}${t.reg ? ` · 믹스 ${t.reg[1]}%` : ''}${t.total !== undefined ? ` · ${t.total}점` : ''}</small></div>${lineSvg(t.line || []) || '<i></i>'}<div><button class="btn sm" data-a="open">열기</button><button class="btn sm" data-a="del">삭제</button></div></div>`).join('') : '<p class="empty">아직 녹음이 없습니다.<br>이 기기 안에만 저장됩니다.</p>'
     : tab === 'score' ? ks.length ? ks.map(k => { const a = hist.filter(h => h.k === k).slice(-20), n = Math.max(2, a.length); return `<div class="row"><b>${k === 'ear' ? '듣고 따라하기' : EXERCISES[k].name}</b><svg viewBox="0 0 100 32" preserveAspectRatio="none" fill="none" stroke="${C.ok}" stroke-width="2.500" stroke-linecap="round" stroke-linejoin="round"><path vector-effect="non-scaling-stroke" d="M${a.map((h, i) => `${i / (n - 1) * 100} ${30 - h.s * .28}`).join('L')}${a.length < 2 ? 'h.1' : ''}"/></svg><i>${a[a.length - 1].s}점</i></div>`; }).join('') + `<button class="btn sm" data-a="wipe" style="margin-top:12px">점수 모두 지우기</button>` : '<p class="empty">아직 점수가 없습니다.</p>'
-    : range ? `<p style="font-size:24px;font-weight:700;margin:8px 0 12px">${name(range.lo)} ~ ${name(range.hi)}</p><svg width="100%" height="48" style="display:block">${pianoSvg(range.lo, range.hi)}</svg><p class="note" style="margin:12px 0">지금까지 낸 가장 낮은 음과 높은 음</p>${vmapUI()}<button class="btn sm" data-a="range">다시 측정</button>` : '<p class="empty">아직 측정한 음역이 없습니다.<br>가장 낮은 음부터 높은 음까지 불러 보세요.</p>';
+    : range ? `<p style="font-size:24px;font-weight:700;margin:8px 0 12px">${name(range.lo)} ~ ${name(range.hi)}</p><svg width="100%" height="48" style="display:block">${pianoSvg(range.lo, range.hi)}</svg><p class="note" style="margin:12px 0">지금까지 낸 가장 낮은 음과 높은 음</p>${vmapUI()}<button class="btn sm" data-a="range">다시 측정</button>` : '<p class="empty">아직 측정한 음역이 없습니다.<br>가장 낮은 음부터 높은 음까지 불러 보세요.</p>'));
 }
 function vmapUI() { // 음마다 흉성·믹스·두성을 얼마나 썼는지. 믹스가 잘 되는 음과 넘어가는 음을 찾는 데 쓴다
   const T = m => (vmap[m] || []).reduce((a, b) => a + b, 0), ms = Object.keys(vmap).map(Number).filter(m => T(m) > .4).sort((a, b) => a - b); if (ms.length < 3) return '';
@@ -3233,7 +3307,7 @@ function vmapUI() { // 음마다 흉성·믹스·두성을 얼마나 썼는지. 
   const lab = Array.from({ length: n }, (_, i) => lo + i).filter(m => m === lo || m === lo + n - 1 || m % 12 === 0 && m - lo > n * .14 && lo + n - 1 - m > n * .14);
   return `<h2 style="margin-top:20px">음별 발성</h2><p class="note" style="font-size:15px;color:var(--ink);margin-top:4px">${best ? `믹스가 잘 나온 음 ${name(best[0])}${best[1] > best[0] ? ` ~ ${name(best[1])}` : ''}` : ''}</p><div class="vm">${Array.from({ length: n }, (_, i) => { const v = vmap[lo + i], t = T(lo + i); return `<div title="${name(lo + i)}">${t > .4 ? [v[3], v[1] + v[2], v[0]].map((u, j) => `<i style="flex:${(u / t).toFixed(3)};background:${ZC[2 - j]}"></i>`).join('') : ''}</div>`; }).join('')}</div><div class="vx">${lab.map(m => `<span style="left:${(m - lo + .5) / n * 100}%">${name(m)}</span>`).join('')}</div><p class="vk"><span><i style="background:${HC[3]}"></i>두성</span><span><i style="background:${C.mix}"></i>믹스</span><span><i style="background:${HC[0]}"></i>흉성</span></p><p style="margin:0 0 12px"></p>`;
 }
-$('hTab').onclick = e => { const v = e.target.closest('button')?.dataset.v; if (v) { tab = v; histUI(); } };
+$('hTab').onclick = e => { const v = e.target.closest('button')?.dataset.v; if (v && v !== tab) { tab = v; histUI(); move($('hist'), [{ opacity: 0 }, {}]); } };
 $('hist').onclick = async e => {
   const a = e.target.closest('button')?.dataset.a, id = +e.target.closest('.take')?.dataset.id; if (!a && (!id || e.target.matches('input'))) return; // 줄의 빈 곳을 눌러도 열린다
   if (!a || a === 'open') { histTop = $('hist').scrollTop; $('dHist').close(); await loadTake(id); if (S?.saved && S.meta.id === id) S.list = true; return; }
@@ -3355,7 +3429,7 @@ function head() { // 음정 칸 위의 한 줄: 지금 무엇을 하는 화면�
   else if (phase === 'run') { const r = lastR(), st = S.ph; t = `<b class="st_">${ic(st === 'sing' ? 'mic' : 'ear')}${st === 'done' ? `${r.score}점` : st === 'sing' ? '따라 부르세요' : '들어 보세요'}</b><p>${st === 'done' ? r.redo ? '한 번 더' : '다음 문제로' : phraseName(r.p)}</p><i class="sp"></i>${scored().length ? `<span class="cnt">${scored().length}문제 · 평균 ${Math.round(mean(scored().map(q => q.score)))}점</span>` : ''}`; }
   else t = `<b>듣고 따라하기</b><p>${phase === 'done' ? '결과' : ''}</p>`;
   const w = headWarn(); if (w) t = t.replace(/<p>.*<\/p>/, `<p>${w[0]}</p>${w[1] ? '<button class="lnk" id="warnB">바꾸기</button>' : ''}`);
-  if ($('head')._t !== t) $('head').innerHTML = $('head')._t = t;
+  if ($('head')._t !== t) patch($('head'), $('head')._t = t);
 }
 // 아래 버튼 세 개: 상황마다 [아이콘, 글자, 하는 일, 모양]
 function bar() {
@@ -3370,12 +3444,13 @@ function bar() {
 }
 const barDo = k => bar()['ABC'.indexOf(k)]?.[2]();
 function recTime() { if (rec && !timed() && ctx.state === 'running') $('bB').querySelector('span').textContent = `녹음 끝내기 ${mmss(ctx.currentTime - S.t0 - rec.from)}`; }
+let barSig = '';
 function ui() {
-  const rv = review(), pk = timed() && !run, B = bar();
+  const rv = review(), pk = timed() && !run, B = bar(), sig = B.map(q => q ? q[0] + q[1] : '-').join(), glideBar = sig === barSig ? f => f() : f => glide($('bar'), '.btn', f); barSig = sig;
   document.body.dataset.panel = pk ? 'pick' : 'spec'; document.body.dataset.phase = pk ? phase : ''; document.body.dataset.rev = rv ? '1' : ''; $('spec').hidden = pk; $('pick').hidden = !pk; if (pk) pick();
   document.querySelectorAll('[data-mode]').forEach(b => b.setAttribute('aria-pressed', (b.dataset.mode === 'train' ? timed() : b.dataset.mode === mode) && !(S?.saved && mode === 'free')));
   songUI();
-  ['A', 'B', 'C'].forEach((k, i) => { const e = $('b' + k), q = B[i]; e.hidden = !q; if (!q) return; const t = q[0] + q[1]; if (e._t !== t) { e._t = t; e.innerHTML = `${ic(q[0])}<span>${q[1]}</span>`; } e.className = 'btn ' + (q[3] || ''); e.toggleAttribute('data-shot', q[0] === 'shot'); });
+  glideBar(() => ['A', 'B', 'C'].forEach((k, i) => { const e = $('b' + k), q = B[i]; e.hidden = !q; if (!q) return; const t = q[0] + q[1]; if (e._t !== t) { e._t = t; e.innerHTML = `${ic(q[0])}<span>${q[1]}</span>`; } e.className = 'btn ' + (q[3] || ''); e.toggleAttribute('data-shot', q[0] === 'shot'); }));
   if (pip?.btn) pip.btn.textContent = B[1][1]; recTime();
   const asleep = stream && ctx.state !== 'running'; $('intro').hidden = !(!timed() && !S?.saved && (!stream || asleep) && !S?.samples.length); $('intro').innerHTML = asleep ? LOGO + '<b>화면을 누르면 시작합니다</b>' : LOGO + (mode === 'song' ? '<b>재생을 누르면 마이크가 켜집니다</b><span>소리는 이 기기 밖으로 나가지 않습니다.</span>' : '<b>마이크를 켜고 노래해 보세요</b><span>소리는 이 기기 밖으로 나가지 않습니다.</span>');
   $('rev').hidden = !rv; if (rv) { const p = S.pcm.length > 0; seekUI(); revUI(); $('rctl').hidden = !p && !!timed(); for (const k of ['pvL', 'rateL', 'save', 'takeNr', 'takeFx']) $(k).hidden = !p; $('rplay').hidden = !p || !!S.saved; $('rplay').innerHTML = `${ic(playing() ? 'pause' : 'play')}${playing() ? '일시정지' : '재생'}`; $('takeNr').setAttribute('aria-pressed', !!S.nr); $('noPcm').hidden = p || timed(); $('recNext').hidden = p || !timed(); $('rno').hidden = p; $('recNext').setAttribute('aria-checked', !!opt.rec); }
@@ -3405,7 +3480,7 @@ function foldUI() {
   const say = { mon: monOn ? opt.monVol + '%' : '', fx: on.join(', ') || '모두 꺼짐', nr: nrOn() ? opt.nrAmt + '%' : '' };
   document.querySelectorAll('#snd .ft').forEach(b => { const k = b.dataset.f, o = opt.snd === k; b.closest('.card').classList.toggle('open', o); f ? b.setAttribute('aria-expanded', o) : b.removeAttribute('aria-expanded'); put(b.querySelector('output'), say[k]); });
 }
-document.querySelectorAll('#snd .ft').forEach(b => b.onclick = () => { const k = b.dataset.f; if (folding()) { setOpt('snd', opt.snd === k ? '' : k); ui(); b.closest('.card').scrollIntoView({ block: 'nearest' }); } else if (k === 'mon') setMon(!monOn); });
+document.querySelectorAll('#snd .ft').forEach(b => b.onclick = () => { const k = b.dataset.f; if (folding()) fold([...$('sndB').children], () => { setOpt('snd', opt.snd === k ? '' : k); ui(); }, () => b.closest('.card').scrollIntoView({ block: 'nearest', behavior: calmQ.matches ? 'auto' : 'smooth' })); else if (k === 'mon') setMon(!monOn); });
 foldQ.addEventListener('change', () => ui());
 $('mon').onclick = () => setMon(!monOn); $('head').onclick = e => { if (e.target.id === 'warnB') headWarn()?.[1](); else if (e.target.closest('#takeX')) goBack(); else if (e.target.dataset.pas !== undefined) { const v = e.target.dataset.pas; setOpt('pas', v); ui(); draw(); if (!e.detail) $('head').querySelector(`[data-pas="${v}"]`)?.focus(); } };
 $('hear').onclick = e => { const v = e.target.closest('button')?.dataset.v; if (v) { setOpt('hear', v); setFx(); ui(); } };
@@ -3425,8 +3500,8 @@ $('howB').onclick = how;
 $('recNext').onclick = () => { setOpt('rec', !opt.rec); ui(); };
 $('toastX').onclick = toastOff;
 function reTheme() { theme(); tint = null; ui(); shotUI(); draw(); if (pip?.btn) { pip.btn.style.background = C.ink; pip.btn.style.color = C.inv; pip.btn.ownerDocument.body.style.background = C.bg; } }
-sysLight.addEventListener('change', () => { if (opt.theme === 'auto') reTheme(); });
-document.querySelectorAll('[data-opt] button').forEach(b => b.onclick = () => { const k = b.parentElement.dataset.opt; setOpt(k, k === 'naming' || k === 'theme' ? b.dataset.v : +b.dataset.v); if (k === 'theme') reTheme(); if (mode === 'train' && phase === 'ready') preview(); ui(); shotUI(); draw(); });
+sysLight.addEventListener('change', () => { if (opt.theme === 'auto') crossFade(reTheme); });
+document.querySelectorAll('[data-opt] button').forEach(b => b.onclick = () => { const k = b.parentElement.dataset.opt; setOpt(k, k === 'naming' || k === 'theme' ? b.dataset.v : +b.dataset.v); if (k === 'theme') crossFade(reTheme); if (mode === 'train' && phase === 'ready') preview(); ui(); shotUI(); draw(); });
 $('micSel').onchange = async () => { setOpt('mic', $('micSel').value); if (stream) { micOff(); await openMic(); } };
 $('sens').oninput = () => { setOpt('sens', +$('sens').value); ui(); };
 $('openSet').onclick = () => { $('dSet').showModal(); listMics(); };
@@ -3490,7 +3565,6 @@ ui(); draw(); listTakes().then(rescue); document.fonts?.ready.then(draw);
 })();
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
 // ---- 창 닫기: 닫기 버튼 말고도 바깥을 누르거나, 휴대폰에서는 아래로 쓸어내리거나 뒤로 가기를 눌러서 닫는다 ----
-const calmQ = matchMedia('(prefers-reduced-motion: reduce)');
 const askHead = (t, mid = '') => `<header><h2 tabindex="-1" autofocus>${t}</h2>${mid}<button class="btn sm" data-close>닫기</button></header>`;
 const held = d => d.dataset.hold === '1'; // 목소리를 맞추는 중에는 잘못 눌러서 날리지 않게 한다
 let watch = null; // 휴대폰의 뒤로 가기
@@ -3505,11 +3579,11 @@ addEventListener('keydown', e => { if (e.key === 'Escape' && !document.querySele
 function swipe(el, close) { // 안쪽 내용이 맨 위까지 올라와 있을 때 아래로 끌면 창이 손가락을 따라 내려온다
   let x = 0, y = null, d = 0, own = false, tr = [];
   const inner = t => { for (let q = t; q; q = q.parentElement) { if (q.scrollTop > 0) return true; if (q === el) return false; } return false; };
-  const back = (to, ms, done) => { const from = d; d = 0; el.style.translate = ''; if (calmQ.matches) return done?.(); const a = el.animate([{ translate: `0 ${from}px` }, { translate: to }], { duration: ms, easing: 'cubic-bezier(.3,.7,.3,1)', fill: 'forwards' }); a.onfinish = a.oncancel = () => { a.onfinish = a.oncancel = null; done?.(); a.cancel(); }; };
+  const back = (to, ms, done) => { const from = d; d = 0; el.style.translate = ''; const end = () => { done?.(); el.offsetHeight; el.style.transition = ''; }; if (calmQ.matches) return end(); const a = el.animate([{ translate: `0 ${from}px` }, { translate: to }], { duration: ms, easing: 'cubic-bezier(.3,.7,.3,1)', fill: 'forwards' }); a.onfinish = a.oncancel = () => { a.onfinish = a.oncancel = null; end(); a.cancel(); }; };
   el.addEventListener('touchstart', e => { y = null; own = false; if (e.touches.length > 1 || !upQ.matches || held(el) || e.target.closest?.('input[type=range],canvas,select,#toast')) return; x = e.touches[0].clientX; y = e.touches[0].clientY; tr = [[e.timeStamp, y]]; }, { passive: true });
   el.addEventListener('touchmove', e => {
     if (y === null) return; const t = e.touches[0], dy = t.clientY - y, dx = t.clientX - x;
-    if (!own) { if (Math.hypot(dx, dy) < 3) return; if (dy <= Math.abs(dx) || inner(e.target)) { y = null; return; } own = true; }
+    if (!own) { if (Math.hypot(dx, dy) < 3) return; if (dy <= Math.abs(dx) || inner(e.target)) { y = null; return; } own = true; el.style.transition = 'none'; /* 손가락을 늦지 않게 따라온다 */ }
     if (e.cancelable) e.preventDefault(); d = Math.max(0, dy); el.style.translate = `0 ${d}px`; tr.push([e.timeStamp, t.clientY]); if (tr.length > 5) tr.shift();
   }, { passive: false });
   const end = e => { if (y === null) return; y = null; if (!own) return; own = false; const a = tr[0], b = tr[tr.length - 1], v = (b[1] - a[1]) / Math.max(1, b[0] - a[0]); e.type === 'touchend' && (d > Math.min(140, el.offsetHeight * .3) || d > 24 && v > .5) ? back('0 100%', 180, close) : back('0 0', 160); };

@@ -269,7 +269,7 @@ function shoot() {
 let hotShot = null;
 $('shots').onpointerover = e => { hotShot = +e.target.closest('.shot')?.firstElementChild.dataset.id || null; draw(); }; $('shots').onpointerleave = () => { hotShot = null; draw(); };
 function shotUI() {
-  $('shots').innerHTML = timed() ? '' : shots.map(s => `<span class="shot" style="--c:${headCol(s.h)}"><button data-id="${s.id}" aria-pressed="${s.on}" title="${s.on ? '숨기기' : '겹쳐 보기'}"><i></i>${name(s.m)}${s.h === null ? '' : `<em>${HN[headK(s.h)]}</em>`}</button><button data-del="${s.id}" aria-label="지우기">${ic('x')}</button></span>`).join('');
+  patch($('shots'), timed() ? '' : shots.map(s => `<span class="shot" data-c="${s.id}" style="--c:${headCol(s.h)}"><button data-id="${s.id}" aria-pressed="${s.on}" title="${s.on ? '숨기기' : '겹쳐 보기'}"><i></i>${name(s.m)}${s.h === null ? '' : `<em>${HN[headK(s.h)]}</em>`}</button><button data-del="${s.id}" aria-label="지우기">${ic('x')}</button></span>`).join(''));
 }
 $('shots').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.del) shots = shots.filter(s => s.id !== +b.dataset.del); else { const s = shots.find(s => s.id === +b.dataset.id); s.on = !s.on; } shotUI(); draw(); };
 

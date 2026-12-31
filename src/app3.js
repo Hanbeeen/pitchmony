@@ -41,9 +41,9 @@ const lineSvg = a => { const v = a.filter(x => x !== null); if (!v.length) retur
 function histUI() {
   document.querySelectorAll('#hTab button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === tab));
   const ks = [...new Set(hist.map(h => h.k))].filter(k => k === 'ear' || EXERCISES[k]);
-  $('hist').innerHTML = tab === 'rec' ? takesErr && !takes.length ? '<p class="empty">녹음 목록을 읽지 못했습니다.<br>새로고침해 주세요.</p>' : takes.length ? takes.map(t => `<div class="take" data-id="${t.id}"><div><input value="${esc(t.name)}" aria-label="녹음 이름" maxlength="60" enterkeyhint="done"><small>${t.name.includes(day(t.d)) ? '' : day(t.d) + ' · '}${mmss(t.len)}${t.lo ? ' · ' + span(t) : ''}${t.reg ? ` · 믹스 ${t.reg[1]}%` : ''}${t.total !== undefined ? ` · ${t.total}점` : ''}</small></div>${lineSvg(t.line || []) || '<i></i>'}<div><button class="btn sm" data-a="open">열기</button><button class="btn sm" data-a="del">삭제</button></div></div>`).join('') : '<p class="empty">아직 녹음이 없습니다.<br>이 기기 안에만 저장됩니다.</p>'
+  glide($('hist'), '.take', () => patch($('hist'), tab === 'rec' ? takesErr && !takes.length ? '<p class="empty">녹음 목록을 읽지 못했습니다.<br>새로고침해 주세요.</p>' : takes.length ? takes.map(t => `<div class="take" data-c="${t.id}" data-id="${t.id}"><div><input value="${esc(t.name)}" aria-label="녹음 이름" maxlength="60" enterkeyhint="done"><small>${t.name.includes(day(t.d)) ? '' : day(t.d) + ' · '}${mmss(t.len)}${t.lo ? ' · ' + span(t) : ''}${t.reg ? ` · 믹스 ${t.reg[1]}%` : ''}${t.total !== undefined ? ` · ${t.total}점` : ''}</small></div>${lineSvg(t.line || []) || '<i></i>'}<div><button class="btn sm" data-a="open">열기</button><button class="btn sm" data-a="del">삭제</button></div></div>`).join('') : '<p class="empty">아직 녹음이 없습니다.<br>이 기기 안에만 저장됩니다.</p>'
     : tab === 'score' ? ks.length ? ks.map(k => { const a = hist.filter(h => h.k === k).slice(-20), n = Math.max(2, a.length); return `<div class="row"><b>${k === 'ear' ? '듣고 따라하기' : EXERCISES[k].name}</b><svg viewBox="0 0 100 32" preserveAspectRatio="none" fill="none" stroke="${C.ok}" stroke-width="2.500" stroke-linecap="round" stroke-linejoin="round"><path vector-effect="non-scaling-stroke" d="M${a.map((h, i) => `${i / (n - 1) * 100} ${30 - h.s * .28}`).join('L')}${a.length < 2 ? 'h.1' : ''}"/></svg><i>${a[a.length - 1].s}점</i></div>`; }).join('') + `<button class="btn sm" data-a="wipe" style="margin-top:12px">점수 모두 지우기</button>` : '<p class="empty">아직 점수가 없습니다.</p>'
-    : range ? `<p style="font-size:24px;font-weight:700;margin:8px 0 12px">${name(range.lo)} ~ ${name(range.hi)}</p><svg width="100%" height="48" style="display:block">${pianoSvg(range.lo, range.hi)}</svg><p class="note" style="margin:12px 0">지금까지 낸 가장 낮은 음과 높은 음</p>${vmapUI()}<button class="btn sm" data-a="range">다시 측정</button>` : '<p class="empty">아직 측정한 음역이 없습니다.<br>가장 낮은 음부터 높은 음까지 불러 보세요.</p>';
+    : range ? `<p style="font-size:24px;font-weight:700;margin:8px 0 12px">${name(range.lo)} ~ ${name(range.hi)}</p><svg width="100%" height="48" style="display:block">${pianoSvg(range.lo, range.hi)}</svg><p class="note" style="margin:12px 0">지금까지 낸 가장 낮은 음과 높은 음</p>${vmapUI()}<button class="btn sm" data-a="range">다시 측정</button>` : '<p class="empty">아직 측정한 음역이 없습니다.<br>가장 낮은 음부터 높은 음까지 불러 보세요.</p>'));
 }
 function vmapUI() { // 음마다 흉성·믹스·두성을 얼마나 썼는지. 믹스가 잘 되는 음과 넘어가는 음을 찾는 데 쓴다
   const T = m => (vmap[m] || []).reduce((a, b) => a + b, 0), ms = Object.keys(vmap).map(Number).filter(m => T(m) > .4).sort((a, b) => a - b); if (ms.length < 3) return '';
@@ -52,7 +52,7 @@ function vmapUI() { // 음마다 흉성·믹스·두성을 얼마나 썼는지. 
   const lab = Array.from({ length: n }, (_, i) => lo + i).filter(m => m === lo || m === lo + n - 1 || m % 12 === 0 && m - lo > n * .14 && lo + n - 1 - m > n * .14);
   return `<h2 style="margin-top:20px">음별 발성</h2><p class="note" style="font-size:15px;color:var(--ink);margin-top:4px">${best ? `믹스가 잘 나온 음 ${name(best[0])}${best[1] > best[0] ? ` ~ ${name(best[1])}` : ''}` : ''}</p><div class="vm">${Array.from({ length: n }, (_, i) => { const v = vmap[lo + i], t = T(lo + i); return `<div title="${name(lo + i)}">${t > .4 ? [v[3], v[1] + v[2], v[0]].map((u, j) => `<i style="flex:${(u / t).toFixed(3)};background:${ZC[2 - j]}"></i>`).join('') : ''}</div>`; }).join('')}</div><div class="vx">${lab.map(m => `<span style="left:${(m - lo + .5) / n * 100}%">${name(m)}</span>`).join('')}</div><p class="vk"><span><i style="background:${HC[3]}"></i>두성</span><span><i style="background:${C.mix}"></i>믹스</span><span><i style="background:${HC[0]}"></i>흉성</span></p><p style="margin:0 0 12px"></p>`;
 }
-$('hTab').onclick = e => { const v = e.target.closest('button')?.dataset.v; if (v) { tab = v; histUI(); } };
+$('hTab').onclick = e => { const v = e.target.closest('button')?.dataset.v; if (v && v !== tab) { tab = v; histUI(); move($('hist'), [{ opacity: 0 }, {}]); } };
 $('hist').onclick = async e => {
   const a = e.target.closest('button')?.dataset.a, id = +e.target.closest('.take')?.dataset.id; if (!a && (!id || e.target.matches('input'))) return; // 줄의 빈 곳을 눌러도 열린다
   if (!a || a === 'open') { histTop = $('hist').scrollTop; $('dHist').close(); await loadTake(id); if (S?.saved && S.meta.id === id) S.list = true; return; }
@@ -174,7 +174,7 @@ function head() { // 음정 칸 위의 한 줄: 지금 무엇을 하는 화면�
   else if (phase === 'run') { const r = lastR(), st = S.ph; t = `<b class="st_">${ic(st === 'sing' ? 'mic' : 'ear')}${st === 'done' ? `${r.score}점` : st === 'sing' ? '따라 부르세요' : '들어 보세요'}</b><p>${st === 'done' ? r.redo ? '한 번 더' : '다음 문제로' : phraseName(r.p)}</p><i class="sp"></i>${scored().length ? `<span class="cnt">${scored().length}문제 · 평균 ${Math.round(mean(scored().map(q => q.score)))}점</span>` : ''}`; }
   else t = `<b>듣고 따라하기</b><p>${phase === 'done' ? '결과' : ''}</p>`;
   const w = headWarn(); if (w) t = t.replace(/<p>.*<\/p>/, `<p>${w[0]}</p>${w[1] ? '<button class="lnk" id="warnB">바꾸기</button>' : ''}`);
-  if ($('head')._t !== t) $('head').innerHTML = $('head')._t = t;
+  if ($('head')._t !== t) patch($('head'), $('head')._t = t);
 }
 // 아래 버튼 세 개: 상황마다 [아이콘, 글자, 하는 일, 모양]
 function bar() {
@@ -189,12 +189,13 @@ function bar() {
 }
 const barDo = k => bar()['ABC'.indexOf(k)]?.[2]();
 function recTime() { if (rec && !timed() && ctx.state === 'running') $('bB').querySelector('span').textContent = `녹음 끝내기 ${mmss(ctx.currentTime - S.t0 - rec.from)}`; }
+let barSig = '';
 function ui() {
-  const rv = review(), pk = timed() && !run, B = bar();
+  const rv = review(), pk = timed() && !run, B = bar(), sig = B.map(q => q ? q[0] + q[1] : '-').join(), glideBar = sig === barSig ? f => f() : f => glide($('bar'), '.btn', f); barSig = sig;
   document.body.dataset.panel = pk ? 'pick' : 'spec'; document.body.dataset.phase = pk ? phase : ''; document.body.dataset.rev = rv ? '1' : ''; $('spec').hidden = pk; $('pick').hidden = !pk; if (pk) pick();
   document.querySelectorAll('[data-mode]').forEach(b => b.setAttribute('aria-pressed', (b.dataset.mode === 'train' ? timed() : b.dataset.mode === mode) && !(S?.saved && mode === 'free')));
   songUI();
-  ['A', 'B', 'C'].forEach((k, i) => { const e = $('b' + k), q = B[i]; e.hidden = !q; if (!q) return; const t = q[0] + q[1]; if (e._t !== t) { e._t = t; e.innerHTML = `${ic(q[0])}<span>${q[1]}</span>`; } e.className = 'btn ' + (q[3] || ''); e.toggleAttribute('data-shot', q[0] === 'shot'); });
+  glideBar(() => ['A', 'B', 'C'].forEach((k, i) => { const e = $('b' + k), q = B[i]; e.hidden = !q; if (!q) return; const t = q[0] + q[1]; if (e._t !== t) { e._t = t; e.innerHTML = `${ic(q[0])}<span>${q[1]}</span>`; } e.className = 'btn ' + (q[3] || ''); e.toggleAttribute('data-shot', q[0] === 'shot'); }));
   if (pip?.btn) pip.btn.textContent = B[1][1]; recTime();
   const asleep = stream && ctx.state !== 'running'; $('intro').hidden = !(!timed() && !S?.saved && (!stream || asleep) && !S?.samples.length); $('intro').innerHTML = asleep ? LOGO + '<b>화면을 누르면 시작합니다</b>' : LOGO + (mode === 'song' ? '<b>재생을 누르면 마이크가 켜집니다</b><span>소리는 이 기기 밖으로 나가지 않습니다.</span>' : '<b>마이크를 켜고 노래해 보세요</b><span>소리는 이 기기 밖으로 나가지 않습니다.</span>');
   $('rev').hidden = !rv; if (rv) { const p = S.pcm.length > 0; seekUI(); revUI(); $('rctl').hidden = !p && !!timed(); for (const k of ['pvL', 'rateL', 'save', 'takeNr', 'takeFx']) $(k).hidden = !p; $('rplay').hidden = !p || !!S.saved; $('rplay').innerHTML = `${ic(playing() ? 'pause' : 'play')}${playing() ? '일시정지' : '재생'}`; $('takeNr').setAttribute('aria-pressed', !!S.nr); $('noPcm').hidden = p || timed(); $('recNext').hidden = p || !timed(); $('rno').hidden = p; $('recNext').setAttribute('aria-checked', !!opt.rec); }
@@ -224,7 +225,7 @@ function foldUI() {
   const say = { mon: monOn ? opt.monVol + '%' : '', fx: on.join(', ') || '모두 꺼짐', nr: nrOn() ? opt.nrAmt + '%' : '' };
   document.querySelectorAll('#snd .ft').forEach(b => { const k = b.dataset.f, o = opt.snd === k; b.closest('.card').classList.toggle('open', o); f ? b.setAttribute('aria-expanded', o) : b.removeAttribute('aria-expanded'); put(b.querySelector('output'), say[k]); });
 }
-document.querySelectorAll('#snd .ft').forEach(b => b.onclick = () => { const k = b.dataset.f; if (folding()) { setOpt('snd', opt.snd === k ? '' : k); ui(); b.closest('.card').scrollIntoView({ block: 'nearest' }); } else if (k === 'mon') setMon(!monOn); });
+document.querySelectorAll('#snd .ft').forEach(b => b.onclick = () => { const k = b.dataset.f; if (folding()) fold([...$('sndB').children], () => { setOpt('snd', opt.snd === k ? '' : k); ui(); }, () => b.closest('.card').scrollIntoView({ block: 'nearest', behavior: calmQ.matches ? 'auto' : 'smooth' })); else if (k === 'mon') setMon(!monOn); });
 foldQ.addEventListener('change', () => ui());
 $('mon').onclick = () => setMon(!monOn); $('head').onclick = e => { if (e.target.id === 'warnB') headWarn()?.[1](); else if (e.target.closest('#takeX')) goBack(); else if (e.target.dataset.pas !== undefined) { const v = e.target.dataset.pas; setOpt('pas', v); ui(); draw(); if (!e.detail) $('head').querySelector(`[data-pas="${v}"]`)?.focus(); } };
 $('hear').onclick = e => { const v = e.target.closest('button')?.dataset.v; if (v) { setOpt('hear', v); setFx(); ui(); } };
@@ -244,8 +245,8 @@ $('howB').onclick = how;
 $('recNext').onclick = () => { setOpt('rec', !opt.rec); ui(); };
 $('toastX').onclick = toastOff;
 function reTheme() { theme(); tint = null; ui(); shotUI(); draw(); if (pip?.btn) { pip.btn.style.background = C.ink; pip.btn.style.color = C.inv; pip.btn.ownerDocument.body.style.background = C.bg; } }
-sysLight.addEventListener('change', () => { if (opt.theme === 'auto') reTheme(); });
-document.querySelectorAll('[data-opt] button').forEach(b => b.onclick = () => { const k = b.parentElement.dataset.opt; setOpt(k, k === 'naming' || k === 'theme' ? b.dataset.v : +b.dataset.v); if (k === 'theme') reTheme(); if (mode === 'train' && phase === 'ready') preview(); ui(); shotUI(); draw(); });
+sysLight.addEventListener('change', () => { if (opt.theme === 'auto') crossFade(reTheme); });
+document.querySelectorAll('[data-opt] button').forEach(b => b.onclick = () => { const k = b.parentElement.dataset.opt; setOpt(k, k === 'naming' || k === 'theme' ? b.dataset.v : +b.dataset.v); if (k === 'theme') crossFade(reTheme); if (mode === 'train' && phase === 'ready') preview(); ui(); shotUI(); draw(); });
 $('micSel').onchange = async () => { setOpt('mic', $('micSel').value); if (stream) { micOff(); await openMic(); } };
 $('sens').oninput = () => { setOpt('sens', +$('sens').value); ui(); };
 $('openSet').onclick = () => { $('dSet').showModal(); listMics(); };

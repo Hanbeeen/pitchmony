@@ -146,8 +146,8 @@ pitchmony
 | 화면 | `core.js` | 연습 목록과 공통 계산 |
 | | `app1.js`, `app2.js`, `app3.js` | 상태와 저장, 그래프와 녹음, 기록과 설정 |
 | | `train.js`, `song.js` | 연습, 노래 부르기 |
-| | `eq.js`, `sheet.js` | EQ 창, 창을 여닫는 동작 |
-| | `body.html`, `style.css`, `train.css` | 화면의 뼈대와 모양 |
+| | `eq.js`, `sheet.js`, `motion.js` | EQ 창, 창을 여닫는 동작, 화면의 움직임 |
+| | `body.html`, `style.css`, `train.css`, `motion.css` | 화면의 뼈대와 모양 |
 | 빌드 | `build.js` | 파일을 하나로 합치기 |
 
 </details>

@@ -21,6 +21,7 @@ try { const t = JSON.parse(localStorage.getItem('pitch2.opt') || '{}').theme || 
 <style>
 ${r('style.css')}
 ${r('train.css')}
+${r('motion.css')}
 </style>
 </head>
 <body>
@@ -50,6 +51,7 @@ ${r('register.js')}
 ${r('reverb.js')}
 </script>
 <script>
+${r('motion.js')}
 ${r('app1.js')}
 ${r('glue.js')}
 ${r('app2.js')}

@@ -1,0 +1,37 @@
+/* 움직임: 색 .14초, 나타나기 .2초, 자리 옮기기 .22초 안팎, 이동은 8px 안팎. 기기에서 동작 줄이기를 켜면 모두 꺼진다 */
+:root{--ez:cubic-bezier(.2,.8,.2,1)}
+@media(prefers-reduced-motion:no-preference){
+@keyframes in{from{opacity:0;translate:0 8px}}@keyframes fade{from{opacity:0}}@keyframes out{to{opacity:0}}@keyframes up{from{translate:0 100%}}
+:is(.btn,.tile,.tile b,.sg button,.chips button,.st>button,.eqb,.chip,.shot button,.lnk,.bk,#nav button,.sw i,.sw i::after,.tg i,.tg i::after){transition:background-color .14s,color .14s,opacity .14s,transform .15s}
+:is(.fx>*,.sl,.sg){transition:opacity .16s}.ft svg.i{transition:rotate .24s var(--ez),color .14s}
+.f1 b{transition:left .08s linear}.zb i:first-child{transition:width .08s linear}.cr i{transition:transform .08s linear}
+/* 키를 바꾸는 중: 새 키로 들리기 시작하면 멈춘다 */
+:is(#key,#keyNow).wait{animation:wait .5s .25s ease-in-out infinite alternate}@keyframes wait{to{opacity:.35}}
+/* 새로 나온 것 */
+:is(.pk>div>:not(.cats),.pk>.set,.res,#rev,#spec,#sPick>*,#sPlay,body[data-song="1"] #stage){animation:in .2s var(--ez)}
+:is(.tip,#tgt,.shot,#bar){animation:fade .2s}
+/* 알림과 첫 화면은 사라질 때도 부드럽게 */
+#toast,#intro{transition:opacity .16s,display .16s allow-discrete}:is(#toast,#intro)[hidden]{opacity:0;pointer-events:none}
+/* 창 */
+dialog[open]{animation:in .2s var(--ez)}dialog[open]::backdrop{animation:fade .2s}
+@supports(overlay:auto){/* 닫히는 동안 맨 위에 남아 있을 수 있는 브라우저에서만 사라지는 모습을 보여 준다 */
+dialog{transition:opacity .16s,translate .16s,display .16s allow-discrete,overlay .16s allow-discrete}dialog::backdrop{transition:opacity .16s,display .16s allow-discrete,overlay .16s allow-discrete}
+dialog:not([open]){opacity:0;translate:0 8px;pointer-events:none}dialog:not([open])::backdrop{opacity:0}
+}
+#shade{opacity:0;pointer-events:none;transition:background-color .2s,opacity .2s,display .2s allow-discrete}body:has(#snd.open,#reg.open) #shade{opacity:1;pointer-events:auto;animation:fade .2s}
+}
+@media(prefers-reduced-motion:no-preference) and (min-width:901px) and (min-height:835px){
+#sndB>.card>:not(.lb){animation:fade .24s}#sndB .ft output,#sndB .lb .lnk{animation:fade .24s}#sndB>.shut>:not(.lb){animation:out .12s forwards}
+}
+@media(prefers-reduced-motion:no-preference) and (min-width:901px) and (min-height:481px) and (max-height:834px){
+#side #snd.open{animation:in .2s var(--ez)}#side #snd{transition:opacity .16s,translate .16s,display .16s allow-discrete}#side #snd:not(.open){opacity:0;translate:0 8px}
+}
+/* 휴대폰에서는 아래에서 올라오고 아래로 내려간다 */
+@media(prefers-reduced-motion:no-preference) and (max-width:900px) and (min-height:481px){
+dialog[open],#snd.open,#reg.open{animation:up .22s var(--ez)}#snd{transition:translate .2s ease-in,display .2s allow-discrete}#snd:not(.open){translate:0 100%}
+@supports(overlay:auto){dialog{transition:translate .2s ease-in,display .2s allow-discrete,overlay .2s allow-discrete}dialog:not([open]){opacity:1;translate:0 100%}}
+}
+/* 눕힌 휴대폰에서는 오른쪽에서 들어온다 */
+@media(prefers-reduced-motion:no-preference) and (max-height:480px){
+@keyframes side{from{opacity:0;translate:32px 0}}#snd.open,#reg.open{animation:side .2s var(--ez)}#side #snd{transition:opacity .16s,translate .16s,display .16s allow-discrete}#side #snd:not(.open){opacity:0;translate:32px 0}
+}

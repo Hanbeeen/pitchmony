@@ -1,5 +1,4 @@
 // ---- 창 닫기: 닫기 버튼 말고도 바깥을 누르거나, 휴대폰에서는 아래로 쓸어내리거나 뒤로 가기를 눌러서 닫는다 ----
-const calmQ = matchMedia('(prefers-reduced-motion: reduce)');
 const askHead = (t, mid = '') => `<header><h2 tabindex="-1" autofocus>${t}</h2>${mid}<button class="btn sm" data-close>닫기</button></header>`;
 const held = d => d.dataset.hold === '1'; // 목소리를 맞추는 중에는 잘못 눌러서 날리지 않게 한다
 let watch = null; // 휴대폰의 뒤로 가기
@@ -14,11 +13,11 @@ addEventListener('keydown', e => { if (e.key === 'Escape' && !document.querySele
 function swipe(el, close) { // 안쪽 내용이 맨 위까지 올라와 있을 때 아래로 끌면 창이 손가락을 따라 내려온다
   let x = 0, y = null, d = 0, own = false, tr = [];
   const inner = t => { for (let q = t; q; q = q.parentElement) { if (q.scrollTop > 0) return true; if (q === el) return false; } return false; };
-  const back = (to, ms, done) => { const from = d; d = 0; el.style.translate = ''; if (calmQ.matches) return done?.(); const a = el.animate([{ translate: `0 ${from}px` }, { translate: to }], { duration: ms, easing: 'cubic-bezier(.3,.7,.3,1)', fill: 'forwards' }); a.onfinish = a.oncancel = () => { a.onfinish = a.oncancel = null; done?.(); a.cancel(); }; };
+  const back = (to, ms, done) => { const from = d; d = 0; el.style.translate = ''; const end = () => { done?.(); el.offsetHeight; el.style.transition = ''; }; if (calmQ.matches) return end(); const a = el.animate([{ translate: `0 ${from}px` }, { translate: to }], { duration: ms, easing: 'cubic-bezier(.3,.7,.3,1)', fill: 'forwards' }); a.onfinish = a.oncancel = () => { a.onfinish = a.oncancel = null; end(); a.cancel(); }; };
   el.addEventListener('touchstart', e => { y = null; own = false; if (e.touches.length > 1 || !upQ.matches || held(el) || e.target.closest?.('input[type=range],canvas,select,#toast')) return; x = e.touches[0].clientX; y = e.touches[0].clientY; tr = [[e.timeStamp, y]]; }, { passive: true });
   el.addEventListener('touchmove', e => {
     if (y === null) return; const t = e.touches[0], dy = t.clientY - y, dx = t.clientX - x;
-    if (!own) { if (Math.hypot(dx, dy) < 3) return; if (dy <= Math.abs(dx) || inner(e.target)) { y = null; return; } own = true; }
+    if (!own) { if (Math.hypot(dx, dy) < 3) return; if (dy <= Math.abs(dx) || inner(e.target)) { y = null; return; } own = true; el.style.transition = 'none'; /* 손가락을 늦지 않게 따라온다 */ }
     if (e.cancelable) e.preventDefault(); d = Math.max(0, dy); el.style.translate = `0 ${d}px`; tr.push([e.timeStamp, t.clientY]); if (tr.length > 5) tr.shift();
   }, { passive: false });
   const end = e => { if (y === null) return; y = null; if (!own) return; own = false; const a = tr[0], b = tr[tr.length - 1], v = (b[1] - a[1]) / Math.max(1, b[0] - a[0]); e.type === 'touchend' && (d > Math.min(140, el.offsetHeight * .3) || d > 24 && v > .5) ? back('0 100%', 180, close) : back('0 0', 160); };

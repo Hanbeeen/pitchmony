@@ -55,7 +55,7 @@ const toastOff = () => { $('toast').hidden = true; };
 function toast(t, ms = 6000, act) { // act: [버튼 글자, 할 일]
   $('toastT').textContent = t; const b = $('toastA'); b.hidden = !act; if (act) { b.textContent = act[0]; b.onclick = () => { toastOff(); act[1](); }; } $('toast').hidden = false; toastAt(); clearTimeout(toastT); toastT = setTimeout(toastOff, ms); }
 function toastAt() {
-  const e = $('toast'); if (e.hidden) return; const d = document.querySelector('dialog[open]'), host = d || document.body; if (e.parentNode !== host) host.append(e);
+  const e = $('toast'); if (e.hidden) return; const d = document.querySelector('dialog[open]'), host = d || document.body; if (e.parentNode !== host) host.append(e); d?.getAnimations().forEach(a => a.animationName && a.finish()); // 창이 움직이는 동안에는 알림의 자리가 창을 따라 밀리므로 창을 먼저 제자리에 둔다
   const put_ = (x, y, w, fix) => { e.style.cssText = `left:0;top:${y};max-width:${w}px;${fix ? `width:${w}px` : 'width:max-content'}`; const W = e.offsetWidth; e.style.left = clamp(x - W / 2, 8, Math.max(8, innerWidth - W - 8)) + 'px'; };
   if (innerWidth <= 900 || innerHeight <= 480) { // 눕힌 휴대폰에서는 옆에 열린 창이나 닫기 버튼을 가리지 않게 남은 왼쪽에, "뒤로"가 맨 위에 있으면 그 오른쪽에 띄운다
     const s = !d && [$('snd'), $('reg')].find(x => x.classList.contains('open') && getComputedStyle(x).position === 'fixed'), c = d?.querySelector('[data-close]')?.getBoundingClientRect(), R = s && s.offsetLeft > 240 ? s.offsetLeft : c && c.top < 56 && innerHeight <= 480 ? c.left : innerWidth;
