@@ -284,7 +284,7 @@ $('shots').onclick = e => { const b = e.target.closest('button'); if (!b) return
 
 // ---- 그리기 ----
 const FONT = 'Pretendard,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif';
-const font = (px, w = 500) => `${w} ${px}px ${FONT}`, vCol = v => v === 9 ? C.ink : v > 0 ? C.hi : v < 0 ? C.lo : C.ok;
+const font = (px, w = 500) => `${w} ${px}px ${FONT}`, vCol = v => v === 9 ? C.ink : v ? C.off : C.ok, octCol = m => C.oct[clamp(Math.floor(m / 12) - 3, 0, 4)];
 const cvs = { cv: null, sp: null };
 for (const id of ['cv', 'sp']) { const c = $(id), o = cvs[id] = { c, g: c.getContext('2d'), w: 0, h: 0 }; new ResizeObserver(() => { const r = devicePixelRatio; o.w = c.clientWidth; o.h = c.clientHeight; c.width = o.w * r; c.height = o.h * r; o.g.setTransform(r, 0, 0, r, 0, 0); draw(); }).observe(c); }
 const keyW = w => opt.naming === 'oct' ? w < 700 ? 56 : 72 : w < 700 ? 46 : 62, blackW = KW => Math.round(KW * (KW > 50 ? .56 : .4)), STRIP = 22;
