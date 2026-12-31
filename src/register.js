@@ -95,6 +95,9 @@
     const at = Z => med(Z.map(X => { const p = [0, 0, 0]; for (const x of X) registerOf(x, ref).forEach((v, i) => p[i] += v / X.length); return lean(p); })), a = at(chest), b = at(soft), c = at(strong), f = Math.min(b, c) * .7 + Math.max(b, c) * .3;
     return [(a + f) / 2, f - a].map(v => +v.toFixed(3));
   }
+  // 발성 신경망(vnet.js)의 세 확률 → 두성의 몫. ref.net: 맞추기 때 본인의 흉성과 가성 가운데가 온 자리. 그 자리가 0.5 쪽으로 오게 조금 옮긴다
+  const netShare = (p, ref) => 1 / (1 + Math.exp(-1.1 * (lean(p) - .1 - .4 * (ref?.net ?? 0))));
+  const netScale = (chest, soft, strong) => { const u = p => { const s = p[0] + p[1] + p[2] || 1; return lean(p.map(v => v / s)); }, a = med(chest.map(u)), b = u(soft), c = u(strong), f = Math.min(b, c) * .7 + Math.max(b, c) * .3; return f - a < 1 ? 0 : +clamp((a + f) / 2, -1, 1).toFixed(3); };
   // ---- 포먼트: 가능한 입 모양과 성대 소리를 모두 맞춰 보고 가장 그럴듯한 F1·F2를 구한다 ----
   const STEP = 25, TOP = 4000, NR = 11, RD = Float32Array.from({ length: NR }, (_, i) => .5 + i * .23), BW = [90, 110, 160, 230, 300], TRACTS = [];
   const gain = (f, F) => F.reduce((a, c, k) => { const b = BW[k] * BW[k] / 4; return a + dB((c * c + b) ** 2 / (((f - c) ** 2 + b) * ((f + c) ** 2 + b))); }, 0);
@@ -152,5 +155,5 @@
     return { head: headShare(pr, ref), pr, vw: vowelOf(x, H, ref), x: xs, e: mouthVec(H, x[FLAG] === 1), conf: Math.max(...pr), F: t ? [t.f1, t.f2, H.f < 230 && pcm ? pickF3(lpcFormants(pcm, sr), t.f2) : null] : [null, null, null], sd: t ? [t.f1Sd, t.f2Sd] : [1, 1], ring, firm, d, p: t ? Math.log2(t.f1 / H.f) : null, raw: { wide: q.wide, over, n2: q.n2, n5: q.n5, f0: H.f } };
   }
   const pickF3 = (l, f2) => l.find(x => x.f > Math.max(2100, f2 * 1.12) && x.f < 3500 && x.bw < 450)?.f ?? null;
-  Object.assign(root, { analyzeVoice, tractCurve, headShare, ownScale, _reg: { harmonics, fitTract, clarity, band, voiceVec, registerOf, vowelOf, mouthVec, run } });
+  Object.assign(root, { analyzeVoice, tractCurve, headShare, ownScale, netShare, netScale, _reg: { harmonics, fitTract, clarity, band, voiceVec, registerOf, vowelOf, mouthVec, run } });
 })(typeof module === 'object' ? module.exports : window);

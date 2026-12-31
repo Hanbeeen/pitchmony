@@ -39,6 +39,10 @@ ${r('mix.js')}
 ${r('tap.js')}
 ${r('vox.js')}
 </script>
+<script id="vnet" type="text/plain">
+${r('vnet-data.js')}
+${r('vnet.js')}
+</script>
 <script id="dsp">
 ${r('formant.js')}
 ${r('net.js')}

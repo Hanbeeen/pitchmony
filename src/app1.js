@@ -317,6 +317,16 @@ function spectrum(c, dt, f, lv) {
   if (!pitch.shaky && (tickN % 3 === 0 || !hq)) hearVoice(bw, f, c);
   heard = { b: disp.slice(), top: top_, m: now.m, h: now.h ?? last.h };
 }
+// 발성 신경망(vnet.js)은 따로 돌려서 화면이 끊기지 않게 한다. 돌릴 수 없으면 null이고, 그때는 register.js의 판정을 쓴다. 첫 답은 이미 0.08초 넘게 들은 것이라 바로 보여 준다
+let vnet = null, vnetN = 0; // vnet: { w: Worker, on: 답을 기다리는 중, n: 지금 부르는 소리의 번호, p: 마지막 답, t: 보낸 소리의 끝 }
+try {
+  const w = new Worker(URL.createObjectURL(new Blob([document.getElementById('vnet').textContent]))); vnet = { w, on: false, n: 0, p: null, t: 0 };
+  w.onmessage = ({ data: d }) => { vnet.on = false; if (d.n === vnet.n) vnet.p = d.p; }; w.onerror = () => { vnet = null; };
+} catch {}
+function vnetSend(c, sr) { // wbuf의 끝에서 아직 보내지 않은 만큼만 보낸다
+  if (hq.id !== vnet.n) Object.assign(vnet, { n: hq.id, p: null, t: 0 }); if (vnet.on) return;
+  const n = Math.min(wbuf.length, Math.ceil((Math.min(c - vnet.t, c - hq.t0) + .09) * sr)), x = wbuf.slice(-n); vnet.on = true; vnet.t = c; vnet.w.postMessage({ x, sr, t: c, from: hq.t0, n: hq.id }, [x.buffer]);
+}
 let hq = null, amb = null, quiet = 0, floor_ = -30, // floor_: 요즘 가장 조용한 크기. 이보다 훨씬 큰 소리는 못 알아들은 목소리일 수 있으므로 방 소리로 외우지 않는다
   slip = null, wide = null; const pitch = pitchFinder(), straighten = straightener(), wbuf = new Float32Array(16384), trace = tracer();
 // 부르던 음에서 한 옥타브만 잠깐(0.2초 안) 벗어났다가 돌아오면 잘못 읽은 것이므로, 이미 그은 선도 이어지게 고친다
@@ -327,16 +337,17 @@ function mend(m) {
   else if (!slip && Math.abs(Math.abs(m - p.m) - 12) < 1.2) slip = { t: p.t, i: a.length, p, d: Math.sign(m - p.m) * 12 };
 }
 function hearVoice(bw, f, c) { // 흉성↔믹스↔두성과 포먼트. 고르게 해서 떨리지 않게 한다
-  const dt = hq ? Math.min(.2, c - hq.t) : .05, k = T => 1 - Math.exp(-dt / T); hq ||= { n: 0, w: 0, wp: 0, pr: [0, 0, 0], wf: 0, pf: [0, 0, 0], c: 0, on: false, mem: {} }; hq.t = c;
-  const ref = cal ? null : vref(), room = ref && !ref.nr ? null : amb; wide.getFloatTimeDomainData(wbuf); hearVib(f, c); const st = straighten(wbuf, f, ctx.sampleRate), still = st && { db: minusRoom(st.db, room), f: st.f }; // 예전에 맞춘 기준은 방 소리를 빼지 않고 잰 것이라 그대로 견준다
+  const dt = hq ? Math.min(.2, c - hq.t) : .05, k = T => 1 - Math.exp(-dt / T); hq ||= { n: 0, w: 0, wp: 0, pr: [0, 0, 0], wf: 0, pf: [0, 0, 0], c: 0, on: false, mem: {}, id: ++vnetN, t0: c - .05 }; hq.t = c;
+  const ref = cal ? null : vref(), room = ref && !ref.nr ? null : amb; wide.getFloatTimeDomainData(wbuf); hearVib(f, c); if (vnet) vnetSend(c, ctx.sampleRate); const st = straighten(wbuf, f, ctx.sampleRate), still = st && { db: minusRoom(st.db, room), f: st.f }; // 예전에 맞춘 기준은 방 소리를 빼지 않고 잰 것이라 그대로 견준다
   const r = analyzeVoice({ db: minusRoom(fbuf, room), binHz: bw, pcm: buf, sr: ctx.sampleRate, f0: f, amb, mem: hq.mem, dt, ref, still }), to = (a, b, T) => b === null ? a : a === null || a === undefined ? b : a + (b - a) * k(T);
   now.F = r.F.map((x, i) => x === null && i < 2 ? now.F[i] ?? null : x === null ? null : to(now.F[i], x, .15)); now.sd = to(now.sd, r.sd[0], .2); now.p = now.F[0] ? Math.log2(now.F[0] / f) : null;
   now.ring = to(now.ring, r.head === null ? null : r.ring, .3); now.firm = to(now.firm, r.firm, .3);
   now.vw = r.vw && hzToMidi(f, 440) < 70.5 ? now.vw ? r.vw.map((v, i) => now.vw[i] + (v - now.vw[i]) * k(.15)) : r.vw : null; // 라♯4보다 높으면 배음이 성겨서 모음을 가릴 수 없다
+  if (vnet) { if (!vnet.p) { now.h = now.hk = null; if (cal && r.pr) calAdd(null, dt, f, c); return; } if (r.pr) { r.pr = vnet.p; if (!hq.n) { hq.n = hq.w = hq.wp = hq.wf = .35; hq.pr = r.pr.map(v => v * .35); hq.pf = [...hq.pr]; } } } const share = p => vnet ? netShare(p, ref) : headShare(p, ref);
   const ok = r.pr && f < 720 ? 1 : 0; hq.n += (1 - hq.n) * k(.3); hq.w += (ok - hq.w) * k(.3); hq.wp += (ok - hq.wp) * k(.6); const mix = (s, T) => s.map((v, i) => v + (ok * (r.pr?.[i] ?? 0) - v) * k(T)); hq.pr = mix(hq.pr, .6); if (cal && ok) calAdd(r, dt, f, c);
   // 한 발성을 이어 갈 때는 0.6초 평균으로 떨림을 막고, 0.07초 평균의 비율이 같은 쪽으로 두 번 이어서 15 넘게 다르면 발성이 바뀐 것이므로 바로 갈아탄다
-  hq.wf += (ok - hq.wf) * k(.07); hq.pf = mix(hq.pf, .07); const df = hq.wf > .05 && hq.wp > .05 ? headShare(hq.pf.map(v => v / hq.wf), ref) - headShare(hq.pr.map(v => v / hq.wp), ref) : 0; hq.c = Math.abs(df) > .15 ? Math.sign(df) * hq.c > 0 ? hq.c + Math.sign(df) : Math.sign(df) : 0; if (Math.abs(hq.c) > 1) { hq.pr = [...hq.pf]; hq.wp = hq.wf; hq.c = 0; }
-  hq.on = hq.n > .3 && hq.w / hq.n > (hq.on ? .3 : .6); { const p = hq.on ? hq.pr.map(v => v / hq.wp) : null; now.h = p && headShare(p, ref); } // 파5보다 높은 음은 배음이 너무 성겨서 판정하지 않는다
+  hq.wf += (ok - hq.wf) * k(.07); hq.pf = mix(hq.pf, .07); const df = hq.wf > .05 && hq.wp > .05 ? share(hq.pf.map(v => v / hq.wf)) - share(hq.pr.map(v => v / hq.wp)) : 0; hq.c = Math.abs(df) > .15 ? Math.sign(df) * hq.c > 0 ? hq.c + Math.sign(df) : Math.sign(df) : 0; if (Math.abs(hq.c) > 1) { hq.pr = [...hq.pf]; hq.wp = hq.wf; hq.c = 0; }
+  hq.on = hq.n > .3 && hq.w / hq.n > (hq.on ? .3 : .6); { const p = hq.on ? hq.pr.map(v => v / hq.wp) : null; now.h = p && share(p); } // 파5보다 높은 음은 배음이 너무 성겨서 판정하지 않는다
   if (now.h === null) { now.hk = null; return; }
   const n = headK(now.h); if (now.hk === null || n !== now.hk && Math.abs(now.h - HE[n > now.hk ? now.hk : now.hk - 1]) > .02) now.hk = n; // 경계에서 이름이 깜빡이지 않게
   if (run && !timed()) { const m = String(Math.round(hzToMidi(f, opt.a4))), a = vmap[m] ||= [0, 0, 0, 0]; a[now.hk] += dt; vdirty = true; if (a[0] + a[1] + a[2] + a[3] > 60) a.forEach((v, i) => a[i] = v / 2); } // 최근에 부른 것이 더 많이 남게
@@ -352,18 +363,18 @@ function hearVib(f, c) {
 // 내 목소리에 맞추기: 말하는 목소리로 모음 일곱 개를 하나씩, 그다음 여린 가성과 센 가성을 듣고 그 평균을 판정의 기준으로 삼는다. 마이크마다 따로 기억한다
 // 소리를 내는 동안만 찬다. 다 차면 멈춰 있고, 다음 소리로는 사용자가 넘긴다
 let cal = null, refs = store.get('vref', {}); // refs: 마이크마다의 기준. off가 켜져 있으면 갖고만 있고 쓰지 않는다
-let micKey = 'mic'; const refId = () => micKey, myRef = () => refs[refId()] || null, vref = () => { const r = myRef(); return r && !r.off ? r : null; }, calT = i => i < 7 ? 1.5 : 6, calNew = () => ({ s: new Array(24).fill(0), e: new Array(22).fill(0), n: 0, f: 0, nar: 0, hz: 0, X: [] });
-function calAdd(r, dt, f, c) { // cal: { k: 지금 소리(-1 시작 전, 0~6 모음, 7 여린 가성, 8 센 가성), d: 소리마다 { s·e: 합, n: 초, f: 두성 확률의 합 }, w: 흘려보낼 시간, hear: 마지막으로 들은 때 }
+let micKey = 'mic'; const refId = () => micKey, myRef = () => refs[refId()] || null, vref = () => { const r = myRef(); return r && !r.off ? r : null; }, calT = i => i < 7 ? 1.5 : 6, calNew = () => ({ s: new Array(24).fill(0), e: new Array(22).fill(0), n: 0, f: 0, nar: 0, hz: 0, X: [], P: [0, 0, 0] });
+function calAdd(r, dt, f, c) { // r이 null이면 신경망의 첫 답을 기다리는 중 // cal: { k: 지금 소리(-1 시작 전, 0~6 모음, 7 여린 가성, 8 센 가성), d: 소리마다 { s·e: 합, n: 초, f: 두성 확률의 합 }, w: 흘려보낼 시간, hear: 마지막으로 들은 때 }
   const q = cal.d[cal.k]; if (!q || q.n >= calT(cal.k)) return;
-  if (c - cal.hear > .2) cal.w = Math.max(cal.w, .2); cal.hear = c; if ((cal.w -= dt) > 0) return; // 소리를 막 내기 시작한 때는 자음과 숨이 섞이므로 뺀다
-  q.n += dt; q.f += r.pr[2] * dt; q.nar += r.x[23] * dt; q.hz += f * dt; r.x.forEach((v, i) => q.s[i] += v * dt); r.e.forEach((v, i) => q.e[i] += v * dt); q.X.push(r.x);
+  if (c - cal.hear > .2) cal.w = Math.max(cal.w, .2); cal.hear = c; if ((cal.w -= dt) > 0 || !r) return; // 소리를 막 내기 시작한 때는 자음과 숨이 섞이므로 뺀다
+  q.n += dt; q.f += r.pr[2] * dt; r.pr.forEach((v, i) => q.P[i] += v * dt); q.nar += r.x[23] * dt; q.hz += f * dt; r.x.forEach((v, i) => q.s[i] += v * dt); r.e.forEach((v, i) => q.e[i] += v * dt); q.X.push(r.x);
 }
 const calDone = () => cal.d.every((q, i) => q.n >= calT(i));
 function calRef() {
   const { d } = cal, V = d.slice(0, 7), m = (q, k = 's') => q[k].map(v => +(v / q.n).toFixed(4)), avg7 = g => V.reduce((s, q) => s + g(q) / q.n, 0) / 7, a = V.map(q => m(q)).reduce((s, v) => s.map((u, i) => u + v[i] / 7), new Array(24).fill(0)), b = m(d[7]), c = m(d[8]);
   const nar = d.reduce((s, q) => s + q.nar, 0) > d.reduce((s, q) => s + q.n, 0) / 2, T = V.map(q => m(q, 'e')); if (nar) { for (const v of [a, b, c]) { v[14] = v[20] = 0; v[23] = 1; } for (const t of T) t[21] = 0; }
   const ref = { a, b, c, nar, nr: 1, v: { T, lf: Math.log2(avg7(q => q.hz) / 200) }, d: Date.now() }, five = X => Array.from({ length: Math.max(1, X.length / 5 | 0) }, (_, i) => X.slice(i * 5, i * 5 + 5));
-  ref.z = ownScale(ref, V.flatMap(q => five(q.X)), five(d[7].X), five(d[8].X)); return ref;
+  ref.z = ownScale(ref, V.flatMap(q => five(q.X)), five(d[7].X), five(d[8].X)); if (vnet) ref.net = netScale(V.map(q => q.P), d[7].P, d[8].P); return ref;
 }
 const calGap = () => cal.d[7].f / cal.d[7].n - cal.d.slice(0, 7).reduce((s, q) => s + q.f / q.n / 7, 0); // 가성이 말하는 목소리보다 얼마나 더 두성으로 들리나
 const setRef = r => { if (r) refs[refId()] = r; else delete refs[refId()]; store.set('vref', refs); };
