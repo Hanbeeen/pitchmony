@@ -132,17 +132,29 @@ function irBuffer(ac, type, skip = 0) { // skip: 울림의 앞에서 덜어 낼 
   const k = type + ac.sampleRate, all = irCache[k] ||= makeReverb(type, ac.sampleRate), ir = skip ? cutReverb(all, ac.sampleRate, skip) : all, b = ac.createBuffer(2, ir[0].length, ac.sampleRate);
   b.copyToChannel(ir[0], 0); b.copyToChannel(ir[1], 1); return b;
 }
-let fx = null, monIn = null, monOn = false, player = null, howl = null, tapNode = null;
+let fx = null, demo = null, monIn = null, monOn = false, player = null, howl = null, tapNode = null;
 function voice() { // 목소리가 지나가는 길. 이어폰 듣기와 녹음 재생이 함께 쓴다
   if (!fx) { audio(); fx = voiceFx(ctx, irBuffer(ctx, opt.rvType)); fx.out.connect(ctx.destination); worklet(ctx).then(() => { fx.plug(voxNode(ctx, voxOpt(opt))); setFx(); }, () => {}); monIn = ctx.createGain(); monIn.gain.value = 0; monIn.connect(fx.in); setFx(); }
   return fx;
 }
+const fxHere = () => takeFx() && (playing() || !monOn) ? fxNow() : opt; // 지금 들리는 소리에 입힐 이펙트
 function setFx() {
-  if (!fx) return; const o = takeFx() && (playing() || !monOn) ? fxNow() : opt, only = hearOnly(), skip = only ? lag : 0; if (o.rvType !== 'off') fx.room(fx.type = o.rvType, Math.min(.1, skip)); // 이펙트만 들을 때는 늦은 만큼 울림과 에코를 앞당긴다
-  const c = ctx.currentTime; monIn.gain.setTargetAtTime(monOn && stream && !playing() ? tapNode ? 1 : Math.min(2, volOf(opt.monVol)) : 0, c, .015); tapNode?.port.postMessage({ vol: volOf(opt.monVol) }); fx.mix(wetOf(o), c, only ? echoOf(o.echo) : -1, playing() ? 0 : .08); fx.set({ ...voxOpt(o), skip });
+  if (!fx) return; const o = fxHere(), only = hearOnly(), skip = only ? lag : 0; if (o.rvType !== 'off') fx.room(fx.type = o.rvType, Math.min(.1, skip)); // 이펙트만 들을 때는 늦은 만큼 울림과 에코를 앞당긴다
+  const c = ctx.currentTime; monIn.gain.setTargetAtTime(monOn && stream && !playing() ? tapNode ? 1 : Math.min(2, volOf(opt.monVol)) : 0, c, .015); tapNode?.port.postMessage({ vol: volOf(opt.monVol) }); fx.mix(wetOf(o), c, only ? echoOf(o.echo) : -1, playing() ? 0 : .08); fx.set({ ...voxOpt(o), skip }); if (demo) demoFx(c);
 }
-async function rvTest() { // "효과 들어 보기": 마이크 없이도 이펙트가 어떤지 피아노 세 음으로 들려준다
-  voice(); await pianoReady(); const c = ctx.currentTime + .03; muteUntil = c + 2.5; [60, 64, 67].forEach((m, i) => { key(m, c + i * .14, .22, null, .8, fx.in); if (hearOnly()) key(m, c + i * .14, .22, null, .8, fx.pass); });
+// "효과 들어 보기": 마이크 없이도 이펙트가 어떤지 피아노 세 음으로 들려준다
+// 내 목소리와 다른 길을 누를 때마다 새로 만든다. 같은 길을 쓰면 컴프레서가 피아노의 크기에 맞춰져서 내 목소리까지 커진다. 앞서 누른 소리는 멈추므로 겹쳐서 커지지도 않는다
+async function rvTest() {
+  voice(); await pianoReady(); let v = null; try { await worklet(ctx); v = voxNode(ctx, { ...voxOpt(fxHere()), ref: -16 }); } catch {}
+  demoEnd(); const d = demo = voiceFx(ctx, null, v), c = ctx.currentTime + .05; d.vol = ctx.createGain(); d.out.connect(d.vol).connect(fx.sum); demoFx(); muteUntil = c + 2.5;
+  [60, 64, 67].forEach((m, i) => { key(m, c + i * .14, .22, null, .8, d.in); if (hearOnly()) key(m, c + i * .14, .22, null, .8, d.pass); });
+  d.T = setTimeout(() => { if (demo === d) demoEnd(); }, 9000);
+}
+function demoFx(t) { // t가 없으면 바로, 있으면 부드럽게 바꾼다
+  const o = fxHere(); if (o.rvType !== 'off') demo.room(o.rvType, 0); demo.mix(wetOf(o), t, hearOnly() ? echoOf(o.echo) : -1); demo.set(voxOpt(o));
+}
+function demoEnd() {
+  if (!demo) return; const d = demo; demo = null; clearTimeout(d.T); d.vol.gain.setTargetAtTime(0, ctx.currentTime, .012); setTimeout(d.end, 100);
 }
 function setMon(on) {
   if (on && !stream) return openMic().then(() => stream && setMon(true));

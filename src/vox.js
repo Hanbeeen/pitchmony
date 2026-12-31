@@ -7,12 +7,12 @@ class Vox extends AudioWorkletProcessor {
     this.hp = this.bq('hp', 90, .7); this.F = F; this.bands(o.bands || [[160, 0], [450, 0], [3200, 0], [9500, 0]]); this.sib = this.bq('hp', F(5600), .7);
     this.a = new Float64Array(128); this.b = new Float64Array(128); this.s = new Float64Array(128);
     this.k = { ramp: k(.03), sa: k(.001), sr: k(.03), fa: k(.004), fr: k(.05), la: k(.003), lr: k(.05), ga: k(.004), gr: k(.11), da: k(.02), dr: k(.28) };
-    this.eh = this.ef = this.lv = 1e-9; this.gd = this.gc = 1; this.R = o.ref ?? -26; this.seen = 0; this.dk = 0;
+    this.eh = this.ef = this.lv = 1e-9; this.gd = this.gc = 1; this.R = o.ref ?? -26; this.seen = o.ref === undefined ? 0 : 1; this.live = true; this.dk = 0;
     // 에코: 양쪽을 오가는 두 줄. 되풀이될수록 낮은 소리와 높은 소리가 깎이고 조금씩 번진다
     this.n = 1 << Math.ceil(Math.log2(sr * .36)); this.L = [0, 1].map(i => ({ d: new Float32Array(this.n), t: (i ? .312 : .29) * sr, h: 0, l: 0, l2: 0, ap: [.0071, .0113].map(v => ({ b: new Float32Array(Math.round((v + i * .0013) * sr)), i: 0 })), ph: i * 1.7, y: 0 }));
     this.c0 = this.c1 = this.cw = 0; this.cx = 1; // 에코를 앞당기는 만큼(샘플). 바뀌면 0.03초 동안 겹쳐서 넘어간다
     this.w = 0; this.kh = p(260); this.kl = p(4200); this.idle = 0;
-    this.port.onmessage = ({ data: d }) => { if ('eq' in d) this.eq = d.eq; if ('comp' in d) this.cp = d.comp; if (d.bands) this.bands(d.bands); if ('echo' in d) this.et = d.echo; if ('skip' in d) this.cw = Math.max(0, Math.min(Math.round(d.skip * sampleRate), Math.floor(.29 * sampleRate) - 64)); if ('ref' in d) { this.seen = d.ref === null ? 0 : 1; if (d.ref !== null) this.R = d.ref; } };
+    this.port.onmessage = ({ data: d }) => { if (d.end) this.live = false; if ('eq' in d) this.eq = d.eq; if ('comp' in d) this.cp = d.comp; if (d.bands) this.bands(d.bands); if ('echo' in d) this.et = d.echo; if ('skip' in d) this.cw = Math.max(0, Math.min(Math.round(d.skip * sampleRate), Math.floor(.29 * sampleRate) - 64)); if ('ref' in d) { this.seen = d.ref === null ? 0 : 1; if (d.ref !== null) this.R = d.ref; } };
   }
   bands(B) { // 저음 선반, 종 모양 둘, 고음 선반. 드래그하는 동안에도 끊기지 않게 필터에 남은 소리는 이어 쓴다
     const o = this.fs, T = [['low', .7], ['peak', .9], ['peak', .8], ['shelf', .7]]; this.fs = B.map(([f, g], i) => { const q = this.bq(T[i][0], this.F(f), T[i][1], g); if (o) { q.z1 = o[i].z1; q.z2 = o[i].z2; } return q; });
@@ -26,8 +26,8 @@ class Vox extends AudioWorkletProcessor {
   }
   run(f, x, y, n) { let { b0, b1, b2, a1, a2, z1, z2 } = f; for (let i = 0; i < n; i++) { const v = x[i], u = b0 * v + z1; z1 = b1 * v - a1 * u + z2; z2 = b2 * v - a2 * u + 1e-25; y[i] = u; } f.z1 = z1; f.z2 = z2; }
   process(i, o) { // 한 번에 넘어오는 길이가 128보다 길면 128씩 나눠서 언제나 똑같이 처리한다
-    const x = i[0][0], D = o[0][0], [EL, ER] = o[1] || [], N = D.length; if (N <= 128) return this.step(x, D, EL, ER);
-    for (let j = 0; j < N; j += 128) { const c = v => v && v.subarray(j, j + 128); this.step(c(x), c(D), c(EL), c(ER)); } return true;
+    const x = i[0][0], D = o[0][0], [EL, ER] = o[1] || [], N = D.length; if (N <= 128) { this.step(x, D, EL, ER); return this.live; }
+    for (let j = 0; j < N; j += 128) { const c = v => v && v.subarray(j, j + 128); this.step(c(x), c(D), c(EL), c(ER)); } return this.live;
   }
   step(x, D, EL, ER) {
     const n = D.length, { a, b, s, k } = this;

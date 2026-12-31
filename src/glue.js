@@ -12,14 +12,15 @@ function voiceFx(ac, ir, vox) { // vox: 보컬 이펙트 처리기(vox.js). 아�
   dry.connect(half); pass.connect(half); echo.connect(fxs).connect(half); const es = ac.createGain(); es.gain.value = .45; echo.connect(es).connect(send); // 에코도 리버브에 조금 보내서 같은 공간에 있는 것처럼 들리게 한다
   // 울림으로 가는 소리만 아주 느리게 앞뒤로 흔든다(음정으로 1.5센트쯤). 왼쪽과 오른쪽이 따로 움직여서 울림이 멈춰 있지 않고 살아 있게 들린다
   const sp = ac.createChannelSplitter(2); send.channelCount = 2; send.channelCountMode = 'explicit'; send.connect(sp);
-  [.31, .47].forEach((f, i) => { const d = ac.createDelay(.02), o = ac.createOscillator(), g = ac.createGain(); d.delayTime.value = .002; o.frequency.value = f; g.gain.value = .00035; o.connect(g).connect(d.delayTime); o.start(); sp.connect(d, i).connect(two, 0, i); });
+  const lfo = [.31, .47].map((f, i) => { const d = ac.createDelay(.02), o = ac.createOscillator(), g = ac.createGain(); d.delayTime.value = .002; o.frequency.value = f; g.gain.value = .00035; o.connect(g).connect(d.delayTime); o.start(); sp.connect(d, i).connect(two, 0, i); return o; });
   two.connect(verb).connect(wet).connect(gate).connect(fxs); half.connect(out);
   let node = null, plain = null;
   const plug = v => { input.disconnect(); hp.disconnect(); if (v) { plain?.forEach(n => n.disconnect()); plain = null; node = v; input.connect(v); v.connect(dry, 0); v.connect(send, 0); v.connect(echo, 1); return; }
     input.connect(hp); hp.connect(dry); hp.connect(send); const d = ac.createDelay(1), f = ac.createGain(), l = ac.createBiquadFilter(), e = ac.createGain(); d.delayTime.value = .29; f.gain.value = .4; l.frequency.value = 3600; e.gain.value = 0; hp.connect(d); d.connect(l); l.connect(f).connect(d); l.connect(e).connect(echo); plain = [d, l, f, e]; };
   plug(vox);
   let irK = '', irT = 0;
-  return { in: input, out, verb, plug, pass, // pass: 목소리를 뺀 채로 듣고 있을 때도 "효과 들어 보기"의 피아노는 그대로 들려준다
+  return { in: input, out, verb, plug, pass, sum: half, // pass: 이펙트를 거치지 않는 길. sum: 다른 소리를 여기에 더하면 함께 눌러 주므로 넘치지 않는다
+    end() { out.disconnect(); lfo.forEach(o => o.stop()); plain?.forEach(n => n.disconnect()); node?.port.postMessage({ end: true }); }, // 다 쓴 길을 치운다
     room(type, skip) { // 울림의 종류나 앞을 덜어 낼 만큼이 바뀌면, 울림을 잠깐 줄인 사이에 갈아 끼워서 "툭" 소리가 나지 않게 한다
       const k = type + skip, put = () => { verb.buffer = irBuffer(ac, type, skip); }; if (k === irK) return; clearTimeout(irT); if (!irK) { irK = k; return put(); } irK = k;
       gate.gain.setTargetAtTime(0, ac.currentTime, .012); irT = setTimeout(() => { put(); gate.gain.setTargetAtTime(1, ac.currentTime, .012); }, 80); },

@@ -1216,12 +1216,12 @@ class Vox extends AudioWorkletProcessor {
     this.hp = this.bq('hp', 90, .7); this.F = F; this.bands(o.bands || [[160, 0], [450, 0], [3200, 0], [9500, 0]]); this.sib = this.bq('hp', F(5600), .7);
     this.a = new Float64Array(128); this.b = new Float64Array(128); this.s = new Float64Array(128);
     this.k = { ramp: k(.03), sa: k(.001), sr: k(.03), fa: k(.004), fr: k(.05), la: k(.003), lr: k(.05), ga: k(.004), gr: k(.11), da: k(.02), dr: k(.28) };
-    this.eh = this.ef = this.lv = 1e-9; this.gd = this.gc = 1; this.R = o.ref ?? -26; this.seen = 0; this.dk = 0;
+    this.eh = this.ef = this.lv = 1e-9; this.gd = this.gc = 1; this.R = o.ref ?? -26; this.seen = o.ref === undefined ? 0 : 1; this.live = true; this.dk = 0;
     // 에코: 양쪽을 오가는 두 줄. 되풀이될수록 낮은 소리와 높은 소리가 깎이고 조금씩 번진다
     this.n = 1 << Math.ceil(Math.log2(sr * .36)); this.L = [0, 1].map(i => ({ d: new Float32Array(this.n), t: (i ? .312 : .29) * sr, h: 0, l: 0, l2: 0, ap: [.0071, .0113].map(v => ({ b: new Float32Array(Math.round((v + i * .0013) * sr)), i: 0 })), ph: i * 1.7, y: 0 }));
     this.c0 = this.c1 = this.cw = 0; this.cx = 1; // 에코를 앞당기는 만큼(샘플). 바뀌면 0.03초 동안 겹쳐서 넘어간다
     this.w = 0; this.kh = p(260); this.kl = p(4200); this.idle = 0;
-    this.port.onmessage = ({ data: d }) => { if ('eq' in d) this.eq = d.eq; if ('comp' in d) this.cp = d.comp; if (d.bands) this.bands(d.bands); if ('echo' in d) this.et = d.echo; if ('skip' in d) this.cw = Math.max(0, Math.min(Math.round(d.skip * sampleRate), Math.floor(.29 * sampleRate) - 64)); if ('ref' in d) { this.seen = d.ref === null ? 0 : 1; if (d.ref !== null) this.R = d.ref; } };
+    this.port.onmessage = ({ data: d }) => { if (d.end) this.live = false; if ('eq' in d) this.eq = d.eq; if ('comp' in d) this.cp = d.comp; if (d.bands) this.bands(d.bands); if ('echo' in d) this.et = d.echo; if ('skip' in d) this.cw = Math.max(0, Math.min(Math.round(d.skip * sampleRate), Math.floor(.29 * sampleRate) - 64)); if ('ref' in d) { this.seen = d.ref === null ? 0 : 1; if (d.ref !== null) this.R = d.ref; } };
   }
   bands(B) { // 저음 선반, 종 모양 둘, 고음 선반. 드래그하는 동안에도 끊기지 않게 필터에 남은 소리는 이어 쓴다
     const o = this.fs, T = [['low', .7], ['peak', .9], ['peak', .8], ['shelf', .7]]; this.fs = B.map(([f, g], i) => { const q = this.bq(T[i][0], this.F(f), T[i][1], g); if (o) { q.z1 = o[i].z1; q.z2 = o[i].z2; } return q; });
@@ -1235,8 +1235,8 @@ class Vox extends AudioWorkletProcessor {
   }
   run(f, x, y, n) { let { b0, b1, b2, a1, a2, z1, z2 } = f; for (let i = 0; i < n; i++) { const v = x[i], u = b0 * v + z1; z1 = b1 * v - a1 * u + z2; z2 = b2 * v - a2 * u + 1e-25; y[i] = u; } f.z1 = z1; f.z2 = z2; }
   process(i, o) { // 한 번에 넘어오는 길이가 128보다 길면 128씩 나눠서 언제나 똑같이 처리한다
-    const x = i[0][0], D = o[0][0], [EL, ER] = o[1] || [], N = D.length; if (N <= 128) return this.step(x, D, EL, ER);
-    for (let j = 0; j < N; j += 128) { const c = v => v && v.subarray(j, j + 128); this.step(c(x), c(D), c(EL), c(ER)); } return true;
+    const x = i[0][0], D = o[0][0], [EL, ER] = o[1] || [], N = D.length; if (N <= 128) { this.step(x, D, EL, ER); return this.live; }
+    for (let j = 0; j < N; j += 128) { const c = v => v && v.subarray(j, j + 128); this.step(c(x), c(D), c(EL), c(ER)); } return this.live;
   }
   step(x, D, EL, ER) {
     const n = D.length, { a, b, s, k } = this;
@@ -1796,17 +1796,29 @@ function irBuffer(ac, type, skip = 0) { // skip: 울림의 앞에서 덜어 낼 
   const k = type + ac.sampleRate, all = irCache[k] ||= makeReverb(type, ac.sampleRate), ir = skip ? cutReverb(all, ac.sampleRate, skip) : all, b = ac.createBuffer(2, ir[0].length, ac.sampleRate);
   b.copyToChannel(ir[0], 0); b.copyToChannel(ir[1], 1); return b;
 }
-let fx = null, monIn = null, monOn = false, player = null, howl = null, tapNode = null;
+let fx = null, demo = null, monIn = null, monOn = false, player = null, howl = null, tapNode = null;
 function voice() { // 목소리가 지나가는 길. 이어폰 듣기와 녹음 재생이 함께 쓴다
   if (!fx) { audio(); fx = voiceFx(ctx, irBuffer(ctx, opt.rvType)); fx.out.connect(ctx.destination); worklet(ctx).then(() => { fx.plug(voxNode(ctx, voxOpt(opt))); setFx(); }, () => {}); monIn = ctx.createGain(); monIn.gain.value = 0; monIn.connect(fx.in); setFx(); }
   return fx;
 }
+const fxHere = () => takeFx() && (playing() || !monOn) ? fxNow() : opt; // 지금 들리는 소리에 입힐 이펙트
 function setFx() {
-  if (!fx) return; const o = takeFx() && (playing() || !monOn) ? fxNow() : opt, only = hearOnly(), skip = only ? lag : 0; if (o.rvType !== 'off') fx.room(fx.type = o.rvType, Math.min(.1, skip)); // 이펙트만 들을 때는 늦은 만큼 울림과 에코를 앞당긴다
-  const c = ctx.currentTime; monIn.gain.setTargetAtTime(monOn && stream && !playing() ? tapNode ? 1 : Math.min(2, volOf(opt.monVol)) : 0, c, .015); tapNode?.port.postMessage({ vol: volOf(opt.monVol) }); fx.mix(wetOf(o), c, only ? echoOf(o.echo) : -1, playing() ? 0 : .08); fx.set({ ...voxOpt(o), skip });
+  if (!fx) return; const o = fxHere(), only = hearOnly(), skip = only ? lag : 0; if (o.rvType !== 'off') fx.room(fx.type = o.rvType, Math.min(.1, skip)); // 이펙트만 들을 때는 늦은 만큼 울림과 에코를 앞당긴다
+  const c = ctx.currentTime; monIn.gain.setTargetAtTime(monOn && stream && !playing() ? tapNode ? 1 : Math.min(2, volOf(opt.monVol)) : 0, c, .015); tapNode?.port.postMessage({ vol: volOf(opt.monVol) }); fx.mix(wetOf(o), c, only ? echoOf(o.echo) : -1, playing() ? 0 : .08); fx.set({ ...voxOpt(o), skip }); if (demo) demoFx(c);
 }
-async function rvTest() { // "효과 들어 보기": 마이크 없이도 이펙트가 어떤지 피아노 세 음으로 들려준다
-  voice(); await pianoReady(); const c = ctx.currentTime + .03; muteUntil = c + 2.5; [60, 64, 67].forEach((m, i) => { key(m, c + i * .14, .22, null, .8, fx.in); if (hearOnly()) key(m, c + i * .14, .22, null, .8, fx.pass); });
+// "효과 들어 보기": 마이크 없이도 이펙트가 어떤지 피아노 세 음으로 들려준다
+// 내 목소리와 다른 길을 누를 때마다 새로 만든다. 같은 길을 쓰면 컴프레서가 피아노의 크기에 맞춰져서 내 목소리까지 커진다. 앞서 누른 소리는 멈추므로 겹쳐서 커지지도 않는다
+async function rvTest() {
+  voice(); await pianoReady(); let v = null; try { await worklet(ctx); v = voxNode(ctx, { ...voxOpt(fxHere()), ref: -16 }); } catch {}
+  demoEnd(); const d = demo = voiceFx(ctx, null, v), c = ctx.currentTime + .05; d.vol = ctx.createGain(); d.out.connect(d.vol).connect(fx.sum); demoFx(); muteUntil = c + 2.5;
+  [60, 64, 67].forEach((m, i) => { key(m, c + i * .14, .22, null, .8, d.in); if (hearOnly()) key(m, c + i * .14, .22, null, .8, d.pass); });
+  d.T = setTimeout(() => { if (demo === d) demoEnd(); }, 9000);
+}
+function demoFx(t) { // t가 없으면 바로, 있으면 부드럽게 바꾼다
+  const o = fxHere(); if (o.rvType !== 'off') demo.room(o.rvType, 0); demo.mix(wetOf(o), t, hearOnly() ? echoOf(o.echo) : -1); demo.set(voxOpt(o));
+}
+function demoEnd() {
+  if (!demo) return; const d = demo; demo = null; clearTimeout(d.T); d.vol.gain.setTargetAtTime(0, ctx.currentTime, .012); setTimeout(d.end, 100);
 }
 function setMon(on) {
   if (on && !stream) return openMic().then(() => stream && setMon(true));
@@ -2060,14 +2072,15 @@ function voiceFx(ac, ir, vox) { // vox: 보컬 이펙트 처리기(vox.js). 아�
   dry.connect(half); pass.connect(half); echo.connect(fxs).connect(half); const es = ac.createGain(); es.gain.value = .45; echo.connect(es).connect(send); // 에코도 리버브에 조금 보내서 같은 공간에 있는 것처럼 들리게 한다
   // 울림으로 가는 소리만 아주 느리게 앞뒤로 흔든다(음정으로 1.5센트쯤). 왼쪽과 오른쪽이 따로 움직여서 울림이 멈춰 있지 않고 살아 있게 들린다
   const sp = ac.createChannelSplitter(2); send.channelCount = 2; send.channelCountMode = 'explicit'; send.connect(sp);
-  [.31, .47].forEach((f, i) => { const d = ac.createDelay(.02), o = ac.createOscillator(), g = ac.createGain(); d.delayTime.value = .002; o.frequency.value = f; g.gain.value = .00035; o.connect(g).connect(d.delayTime); o.start(); sp.connect(d, i).connect(two, 0, i); });
+  const lfo = [.31, .47].map((f, i) => { const d = ac.createDelay(.02), o = ac.createOscillator(), g = ac.createGain(); d.delayTime.value = .002; o.frequency.value = f; g.gain.value = .00035; o.connect(g).connect(d.delayTime); o.start(); sp.connect(d, i).connect(two, 0, i); return o; });
   two.connect(verb).connect(wet).connect(gate).connect(fxs); half.connect(out);
   let node = null, plain = null;
   const plug = v => { input.disconnect(); hp.disconnect(); if (v) { plain?.forEach(n => n.disconnect()); plain = null; node = v; input.connect(v); v.connect(dry, 0); v.connect(send, 0); v.connect(echo, 1); return; }
     input.connect(hp); hp.connect(dry); hp.connect(send); const d = ac.createDelay(1), f = ac.createGain(), l = ac.createBiquadFilter(), e = ac.createGain(); d.delayTime.value = .29; f.gain.value = .4; l.frequency.value = 3600; e.gain.value = 0; hp.connect(d); d.connect(l); l.connect(f).connect(d); l.connect(e).connect(echo); plain = [d, l, f, e]; };
   plug(vox);
   let irK = '', irT = 0;
-  return { in: input, out, verb, plug, pass, // pass: 목소리를 뺀 채로 듣고 있을 때도 "효과 들어 보기"의 피아노는 그대로 들려준다
+  return { in: input, out, verb, plug, pass, sum: half, // pass: 이펙트를 거치지 않는 길. sum: 다른 소리를 여기에 더하면 함께 눌러 주므로 넘치지 않는다
+    end() { out.disconnect(); lfo.forEach(o => o.stop()); plain?.forEach(n => n.disconnect()); node?.port.postMessage({ end: true }); }, // 다 쓴 길을 치운다
     room(type, skip) { // 울림의 종류나 앞을 덜어 낼 만큼이 바뀌면, 울림을 잠깐 줄인 사이에 갈아 끼워서 "툭" 소리가 나지 않게 한다
       const k = type + skip, put = () => { verb.buffer = irBuffer(ac, type, skip); }; if (k === irK) return; clearTimeout(irT); if (!irK) { irK = k; return put(); } irK = k;
       gate.gain.setTargetAtTime(0, ac.currentTime, .012); irT = setTimeout(() => { put(); gate.gain.setTargetAtTime(1, ac.currentTime, .012); }, 80); },
