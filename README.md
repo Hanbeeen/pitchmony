@@ -136,7 +136,8 @@ pitchmony
 |:--|:--|:--|
 | 분석 | `pitch.js` | 음높이 인식 |
 | | `formant.js` | 포먼트 계산 |
-| | `register.js`, `net.js` | 발성과 모음 판정, 학습한 값 |
+| | `vnet.js`, `vnet-data.js` | 발성 판정 신경망, 학습한 값 |
+| | `register.js`, `net.js` | 배음 분석과 모음 판정, 학습한 값 |
 | | `vibrato.js` | 비브라토의 속도와 폭 |
 | 소리 | `tap.js` | 마이크 입력과 녹음 |
 | | `vox.js`, `reverb.js`, `glue.js` | 보컬 이펙트와 소리의 연결 |
@@ -160,9 +161,12 @@ pitchmony
 | [Salamander Grand Piano](https://github.com/sfzinstruments/SalamanderGrandPiano) (Alexander Holm) | 피아노 소리. 일부 음만 골라 mp3로 바꿨습니다 | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
 | [Pretendard](https://github.com/orioncactus/pretendard) | 글꼴 | [SIL OFL 1.1](app/font/LICENSE.txt) |
 | [GTSinger](https://huggingface.co/datasets/AaronZ345/GTSinger) | 발성·모음 판정의 학습 | [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ko) |
+| [Saarbrücken Voice Database](https://zenodo.org/records/16874898) | 발성 판정의 학습. 일반인의 목소리와 성대 신호 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.ko) |
+| [VocalSet](https://zenodo.org/records/1193957) | 발성 판정의 학습. 벨팅과 성악 발성 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.ko) |
+| [HuBERT](https://huggingface.co/facebook/hubert-base-ls960) | 발성 판정을 학습할 때의 본보기. 앱에는 들어 있지 않습니다 | [Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0) |
 | [CCMusic Chest-Falsetto](https://huggingface.co/datasets/ccmusic-database/chest_falsetto) | 발성 판정의 학습 | [CC BY-NC-ND 4.0](https://creativecommons.org/licenses/by-nc-nd/4.0/deed.ko) |
 
 한국어 모음은 논문에 실린 한국인 포먼트 측정값(한국음향학회지 23권 6호 2004, 말소리와 음성과학 9권 2호 2017)으로 만든 소리도 함께 학습했습니다. 학습에 쓴 녹음 파일은 이 저장소에 들어 있지 않습니다.
 
 > [!WARNING]
-> 발성과 모음을 판정하는 값(`src/net.js`, `src/register.js`)은 [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ko)을 따르며 **비영리로만** 쓸 수 있습니다. 빌드한 `app/index.html`에도 이 값이 들어 있습니다.
+> 발성과 모음을 판정하는 값(`src/vnet-data.js`, `src/net.js`, `src/register.js`)은 [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ko)을 따르며 **비영리로만** 쓸 수 있습니다. 빌드한 `app/index.html`에도 이 값이 들어 있습니다.
